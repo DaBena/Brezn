@@ -37,6 +37,15 @@ describe('skVault', () => {
     await expect(wrapSkWithPassword(SAMPLE_SK, 'short')).rejects.toThrow(/at least 8/)
   })
 
+  it('rejects absurd PBKDF2 iteration counts on unwrap', async () => {
+    const wrapped = await wrapSkWithPassword(SAMPLE_SK, 'correct-horse')
+    const parts = wrapped.split(':')
+    parts[2] = '999999999'
+    await expect(unwrapSkWithPassword(parts.join(':'), 'correct-horse')).rejects.toThrow(
+      /iteration count/i,
+    )
+  })
+
   it('session rewrap roundtrip', async () => {
     const wrapped = await wrapSkWithPassword(SAMPLE_SK, 'correct-horse')
     const session = await openPasswordSession(wrapped, 'correct-horse')

@@ -9,11 +9,20 @@ import {
   GeolocationRequestFailedError,
   geohashCellMapUrl,
   getBrowserLocation,
+  isValidGeohash,
   parsePublishGeohashInput,
 } from './geo'
 import type { Event } from './nostrPrimitives'
 
 describe('geo', () => {
+  it('isValidGeohash checks alphabet and optional exact length', () => {
+    expect(isValidGeohash('u0m0m')).toBe(true)
+    expect(isValidGeohash('u0m0m', { exactLength: 5 })).toBe(true)
+    expect(isValidGeohash('u0m0', { exactLength: 5 })).toBe(false)
+    expect(isValidGeohash('a0m0m')).toBe(false)
+    expect(isValidGeohash('!!!!!')).toBe(false)
+  })
+
   it('encodeGeohash returns ngeohash.encode with correct length', () => {
     const p = { lat: 10.0, lon: 20.0 }
     expect(encodeGeohash(p, 4)).toBe(geohash.encode(p.lat, p.lon, 4))

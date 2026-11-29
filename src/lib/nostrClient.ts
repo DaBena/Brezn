@@ -30,6 +30,7 @@ import {
   grantBreznIndexedDbWrites,
   noteSkHexDurableInIndexedDb,
   readIndexedDbValue,
+  scrubSkHexFromLocalStorageMirror,
 } from './storage'
 import { DEFAULT_NIP96_SERVER } from './mediaUpload'
 import {
@@ -529,8 +530,7 @@ export function lockIdentityVault(): boolean {
 }
 
 export function getStoredSkProtection(): SkProtection {
-  const s =
-    stateCache ?? loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
+  const s = stateCache ?? readLocalAppState()
   if (
     s.skProtection === SK_PROTECTION_PASSWORD ||
     isPasswordWrappedSk(s.skHex) ||
@@ -548,11 +548,7 @@ export function getStoredSkProtection(): SkProtection {
 export async function unlockIdentityVault(password: string): Promise<void> {
   const wrapped =
     pendingPasswordWrappedSk ??
-    (stateCache?.skHex && isPasswordWrappedSk(stateCache.skHex) ? stateCache.skHex : null) ??
-    (() => {
-      const raw = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
-      return isPasswordWrappedSk(raw.skHex) ? raw.skHex! : null
-    })()
+    (stateCache?.skHex && isPasswordWrappedSk(stateCache.skHex) ? stateCache.skHex : null)
 
   if (!wrapped) throw new Error('No password-protected key to unlock')
 
@@ -573,28 +569,38 @@ export async function unlockIdentityVault(password: string): Promise<void> {
   }
 }
 
-function applyPasswordLockFromLoadedState(loaded: StoredStateV1): StoredStateV1 {
+/** Lock flags only. Callers persist session state themselves — this result is not stored. */
+function noteVaultLockFromLoadedState(loaded: StoredStateV1): void {
   const sk = loaded.skHex
-  if (isPasswordWrappedSk(sk)) {
-    pendingPasswordWrappedSk = sk!
+  if (typeof sk === 'string' && isPasswordWrappedSk(sk)) {
+    pendingPasswordWrappedSk = sk
     identityVaultLocked = true
-    return {
-      ...loaded,
-      skHex: sk,
-      skProtection: SK_PROTECTION_PASSWORD,
-    }
+    return
   }
-  // Password flag without the blob yet (localStorage mirror). Stay locked until IndexedDB settles.
+  // Protection flag without the blob yet (localStorage mirror). Stay locked until IndexedDB settles.
   if (
     loaded.skProtection === SK_PROTECTION_PASSWORD &&
     !passwordSession &&
     !identityStorageInitFinished
   ) {
     identityVaultLocked = true
-    return { ...loaded, skProtection: SK_PROTECTION_PASSWORD }
+    return
   }
   if (passwordSession && isLegacyPlainSkHex(sk)) {
     identityVaultLocked = false
+  }
+}
+
+function sessionStateFromLoaded(loaded: StoredStateV1): StoredStateV1 {
+  const sk = loaded.skHex
+  const markLocked =
+    isPasswordWrappedSk(sk) ||
+    (loaded.skProtection === SK_PROTECTION_PASSWORD &&
+      !passwordSession &&
+      !identityStorageInitFinished)
+  noteVaultLockFromLoadedState(loaded)
+  if (markLocked && loaded.skProtection !== SK_PROTECTION_PASSWORD) {
+    return { ...loaded, skProtection: SK_PROTECTION_PASSWORD }
   }
   return loaded
 }
@@ -623,7 +629,6 @@ function mergeIdentityState(
   const skHex =
     (memoryPlain ? memory?.skHex : undefined) ??
     (typeof base.skHex === 'string' && base.skHex ? base.skHex : undefined) ??
-    (typeof ls.skHex === 'string' && ls.skHex ? ls.skHex : undefined) ??
     (typeof memory?.skHex === 'string' && memory.skHex ? memory.skHex : undefined)
 
   const pick = <T>(
@@ -665,8 +670,7 @@ export function isIdentityStorageReady(): boolean {
 
 /** Pubkey, password flag, or any skHex — IndexedDB may still hold the only secret. */
 export function identityMaterialMayExistOnDisk(): boolean {
-  const s =
-    stateCache ?? loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
+  const s = stateCache ?? readLocalAppState()
   if (s.pubkey || s.npub) return true
   if (s.skProtection === SK_PROTECTION_PASSWORD) return true
   if (typeof s.skHex === 'string' && s.skHex.length > 0) return true
@@ -683,12 +687,20 @@ function initializeStateCache(): Promise<void> {
   return identityInitPromise
 }
 
+/** Settings mirror only. A secret stored the old way in localStorage is discarded. */
+function readLocalAppState(): StoredStateV1 {
+  const loaded = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
+  if (typeof loaded.skHex !== 'string' || !loaded.skHex) return loaded
+  scrubSkHexFromLocalStorageMirror()
+  const rest = { ...loaded }
+  delete rest.skHex
+  return rest
+}
+
 async function runInitializeStateCache(): Promise<void> {
-  const ls = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
-  if (typeof ls.skHex === 'string' && ls.skHex) secretWasPresent = true
+  const ls = readLocalAppState()
 
   let idbReadable = false
-  let rawHadSk = false
   let fromIdb: StoredStateV1 | null = null
 
   if (isBreznStorageConsentGranted()) {
@@ -696,8 +708,10 @@ async function runInitializeStateCache(): Promise<void> {
     if (rec.ok) {
       idbReadable = true
       if (rec.value && typeof rec.value === 'object' && !Array.isArray(rec.value)) {
-        rawHadSk = typeof rec.value.skHex === 'string' && rec.value.skHex.length > 0
-        if (rawHadSk) secretWasPresent = true
+        const storedSk = rec.value.skHex
+        if (typeof storedSk === 'string' && storedSk.length > 0 && !isLegacyPlainSkHex(storedSk)) {
+          secretWasPresent = true
+        }
         fromIdb = await loadEncryptedJson<StoredStateV1>(
           LS_KEY,
           { mutedTerms: [], blockedPubkeys: [] },
@@ -711,20 +725,9 @@ async function runInitializeStateCache(): Promise<void> {
   const memoryAtMerge = stateCache
   const merged = mergeIdentityState(fromIdb ?? ls, ls, memoryAtMerge)
   if (payloadHasSecret(merged)) secretWasPresent = true
-  stateCache = applyPasswordLockFromLoadedState(merged)
+  stateCache = sessionStateFromLoaded(merged)
 
-  const lsHadSk = typeof ls.skHex === 'string' && ls.skHex.length > 0
-  let migrated = false
-  if (isBreznStorageConsentGranted() && idbReadable && rawHadSk) {
-    noteSkHexDurableInIndexedDb()
-  } else if (isBreznStorageConsentGranted() && idbReadable && lsHadSk && stateCache) {
-    try {
-      await persistStateEncrypted(stateCache)
-      migrated = true
-    } catch (err) {
-      console.warn('Legacy secret key is still only in localStorage:', err)
-    }
-  } else if (isBreznStorageConsentGranted() && idbReadable && !lsHadSk) {
+  if (isBreznStorageConsentGranted() && idbReadable) {
     noteSkHexDurableInIndexedDb()
   }
 
@@ -739,7 +742,7 @@ async function runInitializeStateCache(): Promise<void> {
 
   identityStorageInitFinished = true
 
-  if ((memoryAtMerge !== null || migrated) && isBreznStorageConsentGranted() && stateCache) {
+  if (memoryAtMerge !== null && isBreznStorageConsentGranted() && stateCache) {
     try {
       await persistStateEncrypted(stateCache)
     } catch (err) {
@@ -749,13 +752,12 @@ async function runInitializeStateCache(): Promise<void> {
 }
 
 /**
- * Timeout path: fill settings from LS so the UI can paint, but do NOT mark storage init finished.
- * IndexedDB must still be allowed to complete and win. Do not scrub `skHex` here.
+ * Timeout path: fill settings from the mirror so the UI can paint.
+ * IndexedDB init is still allowed to finish and win. Cleartext secrets in the mirror are not loaded.
  */
 function fallbackStateFromLocalStorage(): void {
   if (stateCache !== null) return
-  const loaded = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
-  stateCache = applyPasswordLockFromLoadedState(loaded)
+  stateCache = sessionStateFromLoaded(readLocalAppState())
 }
 
 if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
@@ -790,8 +792,8 @@ function loadState(): StoredStateV1 {
   if (stateCache !== null) {
     return stateCache
   }
-  const loaded = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
-  stateCache = applyPasswordLockFromLoadedState(loaded)
+  const loaded = readLocalAppState()
+  stateCache = sessionStateFromLoaded(loaded)
 
   if (loaded.skHex && (isDeviceWrappedSk(loaded.skHex) || isPasswordWrappedSk(loaded.skHex))) {
     initializeStateCache().catch(() => {
@@ -846,6 +848,42 @@ async function persistStateEncrypted(next: StoredStateV1): Promise<boolean> {
   return true
 }
 
+/** Serializes durable writes; each job persists the latest `stateCache` (not a stale snapshot). */
+let persistChain: Promise<void> = Promise.resolve()
+let persistDirty = false
+let persistFlush: Promise<void> | null = null
+
+function enqueuePersistEncrypted(): Promise<void> {
+  persistDirty = true
+  if (persistFlush) return persistFlush
+
+  const job = persistChain.then(async () => {
+    while (persistDirty) {
+      persistDirty = false
+      if (!canPersistState()) continue
+      if (!isBreznStorageConsentGranted()) continue
+      if (!identityStorageInitFinished) continue
+      const snapshot = stateCache
+      if (!snapshot) continue
+      await persistStateEncrypted(snapshot)
+    }
+  })
+
+  persistFlush = job.then(
+    () => {
+      persistFlush = null
+    },
+    (err) => {
+      persistFlush = null
+      // Avoid console I/O during Vitest environment teardown (fires async after tests end).
+      if (process.env.VITEST) return
+      console.warn('Failed to persist encrypted identity state:', err)
+    },
+  )
+  persistChain = persistFlush
+  return job
+}
+
 function saveState(patch: Partial<StoredStateV1>) {
   const next = { ...loadState(), ...patch }
   stateCache = next
@@ -853,7 +891,7 @@ function saveState(patch: Partial<StoredStateV1>) {
   if (!canPersistState()) return
   if (!isBreznStorageConsentGranted()) return
 
-  // Mirror settings immediately. Legacy skHex stays in localStorage until IndexedDB has a copy.
+  // Mirror settings. The secret key stays in IndexedDB.
   const forLocal: Partial<StoredStateV1> = { ...next }
   delete forLocal.skHex
   saveJsonSync(LS_KEY, forLocal as StoredStateV1)
@@ -861,8 +899,8 @@ function saveState(patch: Partial<StoredStateV1>) {
   // A keyless snapshot during init would replace the IndexedDB secret. Wait until the read finishes.
   if (!identityStorageInitFinished) return
 
-  void persistStateEncrypted(next).catch((err) => {
-    console.warn('Failed to persist encrypted identity state:', err)
+  void enqueuePersistEncrypted().catch(() => {
+    /* error already handled on persistFlush */
   })
 }
 
@@ -880,7 +918,7 @@ async function saveStateDurable(patch: Partial<StoredStateV1>): Promise<void> {
   delete forLocal.skHex
   saveJsonSync(LS_KEY, forLocal as StoredStateV1)
 
-  await persistStateEncrypted(next)
+  await enqueuePersistEncrypted()
 }
 
 function normalizeRelayUrlStrict(input: string): string {
@@ -1005,10 +1043,9 @@ export function createNostrClient(): BreznNostrClient {
 
   function scheduleSubscription(s: ActiveSub, delay: number) {
     pendingSubs.push({ id: s.id, s, delay })
-    if (subSchedulerTimeout) return // Already scheduling
-
-    // Sort by delay (earliest first)
+    // Keep order correct even when items are added while a timer is already running.
     pendingSubs.sort((a, b) => a.delay - b.delay)
+    if (subSchedulerTimeout) return // Already scheduling
 
     const processNext = () => {
       if (pendingSubs.length === 0) {
@@ -1028,6 +1065,14 @@ export function createNostrClient(): BreznNostrClient {
     }
 
     subSchedulerTimeout = setTimeout(processNext, delay)
+  }
+
+  function clearPendingSubscriptions() {
+    pendingSubs = []
+    if (subSchedulerTimeout) {
+      clearTimeout(subSchedulerTimeout)
+      subSchedulerTimeout = null
+    }
   }
 
   function getRelays(): string[] {
@@ -1111,6 +1156,8 @@ export function createNostrClient(): BreznNostrClient {
   }
 
   function resubscribeAll(reason = 'manual') {
+    // Drop staggered starts so a later timer cannot restart a sub we just started.
+    clearPendingSubscriptions()
     for (const s of activeSubs.values()) startOrRestartSub(s, reason)
   }
 
@@ -1404,22 +1451,27 @@ export function createNostrClient(): BreznNostrClient {
     return loadState().blockedPubkeys ?? []
   }
 
-  async function setBlockedPubkeys(pubkeys: string[]): Promise<void> {
-    // Normalize: remove duplicates, filter invalid pubkeys, limit to reasonable size
+  function normalizePubkeyList(pubkeys: string[], max: number): string[] {
     const seen = new Set<string>()
     const normalized: string[] = []
     for (const p of pubkeys) {
-      const trimmed = p?.trim() ?? ''
-      if (!trimmed || trimmed.length !== 64) continue // Nostr pubkeys are 64 hex chars
-      if (seen.has(trimmed)) continue
-      seen.add(trimmed)
-      normalized.push(trimmed)
-      if (normalized.length >= 1000) break // Reasonable limit
+      const pk = p?.trim().toLowerCase() ?? ''
+      if (pk.length !== 64) continue
+      if (!/^[0-9a-f]{64}$/.test(pk)) continue
+      if (seen.has(pk)) continue
+      seen.add(pk)
+      normalized.push(pk)
+      if (normalized.length >= max) break
     }
+    return normalized
+  }
+
+  async function setBlockedPubkeys(pubkeys: string[]): Promise<void> {
+    const normalized = normalizePubkeyList(pubkeys, 1000)
 
     // Save locally (blocklist is private, not shared with relays)
     // Blocklist is only shared with relays via NIP-56 report events when a report reason is provided
-    const blocked = new Set(normalized.map((p) => p.toLowerCase()))
+    const blocked = new Set(normalized)
     const followed = (loadState().followedPubkeys ?? []).filter(
       (p) => !blocked.has(p.toLowerCase()),
     )
@@ -1435,20 +1487,9 @@ export function createNostrClient(): BreznNostrClient {
         return ''
       }
     })()
-    const seen = new Set<string>()
-    const normalized: string[] = []
-    for (const p of pubkeys) {
-      const pk = p?.trim().toLowerCase() ?? ''
-      if (pk.length !== 64) continue
-      if (!/^[0-9a-f]{64}$/.test(pk)) continue
-      if (pk === self) continue
-      if (blocked.has(pk)) continue
-      if (seen.has(pk)) continue
-      seen.add(pk)
-      normalized.push(pk)
-      if (normalized.length >= FOLLOWED_PUBKEYS_MAX) break
-    }
-    return normalized
+    return normalizePubkeyList(pubkeys, FOLLOWED_PUBKEYS_MAX).filter(
+      (pk) => pk !== self && !blocked.has(pk),
+    )
   }
 
   function getFollowedPubkeys(): string[] {

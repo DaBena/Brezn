@@ -17,12 +17,6 @@ const STORE_NAME = 'keyValueStore'
 // Encryption key storage key (separate from data)
 const ENCRYPTION_KEY_STORAGE_KEY = 'brezn:encryption-key'
 
-/**
- * Set only after IndexedDB holds the secret (or there was nothing to migrate).
- * Until then, app-state writes keep a legacy `skHex` already present in localStorage.
- */
-const SK_HEX_IDB_DURABLE_LS_KEY = 'brezn:sk-hex-idb-durable'
-
 let storageConsentGiven = false
 
 class BreznStorageDexie extends Dexie {
@@ -47,6 +41,7 @@ export function syncBreznIndexedDbWriteConsentFromStorage(): void {
   }
   if (!storageConsentGiven) {
     deviceKeyCache = null
+    deviceKeyPromise = null
     storageDbSingleton?.close()
     storageDbSingleton = null
   }
@@ -65,6 +60,7 @@ export function grantBreznIndexedDbWrites(): void {
   storageConsentGiven = true
   // A key minted before consent exists only in memory. Don't reuse it for durable ciphertext.
   deviceKeyCache = null
+  deviceKeyPromise = null
 }
 
 function getStorageDb(): BreznStorageDexie {
@@ -129,26 +125,7 @@ function stripSkHexForLocalStorageMirror(key: string, value: unknown): unknown {
   return copy
 }
 
-function legacySkHexMirrorRetentionArmed(): boolean {
-  try {
-    return localStorage.getItem(SK_HEX_IDB_DURABLE_LS_KEY) !== '1'
-  } catch {
-    return true
-  }
-}
-
-function readLegacySkHex(key: string): string | undefined {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return undefined
-    const parsed = JSON.parse(raw) as { skHex?: unknown }
-    return typeof parsed.skHex === 'string' && parsed.skHex ? parsed.skHex : undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** Remove any legacy `skHex` left in the localStorage app-state mirror. */
+/** Remove any `skHex` left in the localStorage app-state mirror. */
 export function scrubSkHexFromLocalStorageMirror(key: string = BREZN_APP_STATE_LS_KEY): void {
   try {
     const raw = localStorage.getItem(key)
@@ -162,29 +139,14 @@ export function scrubSkHexFromLocalStorageMirror(key: string = BREZN_APP_STATE_L
   }
 }
 
-/** IndexedDB now has the secret (or there was no legacy secret to keep). */
+/** IndexedDB holds the secret, or there was no secret to keep. Drop any mirror copy. */
 export function noteSkHexDurableInIndexedDb(): void {
-  try {
-    localStorage.setItem(SK_HEX_IDB_DURABLE_LS_KEY, '1')
-  } catch {
-    /* ignore quota / private mode */
-  }
   scrubSkHexFromLocalStorageMirror()
 }
 
 function writeLocalStorageMirror(key: string, value: unknown): void {
   try {
-    let out = stripSkHexForLocalStorageMirror(key, value)
-    if (
-      key === BREZN_APP_STATE_LS_KEY &&
-      legacySkHexMirrorRetentionArmed() &&
-      out &&
-      typeof out === 'object' &&
-      !Array.isArray(out)
-    ) {
-      const legacy = readLegacySkHex(key)
-      if (legacy) out = { ...(out as Record<string, unknown>), skHex: legacy }
-    }
+    const out = stripSkHexForLocalStorageMirror(key, value)
     localStorage.setItem(key, JSON.stringify(out))
   } catch {
     // ignore storage quota / private mode issues
@@ -210,16 +172,17 @@ export async function loadJson<T>(key: string, fallback: T): Promise<T> {
     const raw = localStorage.getItem(key)
     if (!raw) return fallback
     const parsed = JSON.parse(raw) as T
+    // Never promote a secret from the localStorage mirror into IndexedDB.
+    const durable = stripSkHexForLocalStorageMirror(key, parsed) as T
     if (storageConsentGiven) {
       try {
-        await saveToIndexedDB(key, parsed)
+        await saveToIndexedDB(key, durable)
       } catch {
         // ignore IndexedDB sync errors
       }
     }
-    // Migrate: scrub skHex if a legacy LS copy still has it
-    writeLocalStorageMirror(key, parsed)
-    return parsed
+    writeLocalStorageMirror(key, durable)
+    return durable
   } catch {
     return fallback
   }
@@ -257,6 +220,8 @@ export function saveJsonSync(key: string, value: unknown): void {
 type DeviceKey = { kind: 'crypto'; key: CryptoKey } | { kind: 'raw'; bytes: Uint8Array }
 
 let deviceKeyCache: DeviceKey | null = null
+/** In-flight init so parallel callers share one create/load (avoids split wrap keys). */
+let deviceKeyPromise: Promise<DeviceKey> | null = null
 
 function hasSubtleAes(): boolean {
   return typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined'
@@ -300,7 +265,7 @@ async function importNonExtractableAesKey(bytes: Uint8Array): Promise<CryptoKey>
   return crypto.subtle.importKey('raw', copy, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
 }
 
-async function getOrCreateDeviceKey(): Promise<DeviceKey> {
+async function loadOrCreateDeviceKeyUnlocked(): Promise<DeviceKey> {
   if (deviceKeyCache) return deviceKeyCache
 
   // No IndexedDB: session key in memory only. Never written to disk.
@@ -350,6 +315,17 @@ async function getOrCreateDeviceKey(): Promise<DeviceKey> {
   return key
 }
 
+async function getOrCreateDeviceKey(): Promise<DeviceKey> {
+  if (deviceKeyCache) return deviceKeyCache
+  if (!deviceKeyPromise) {
+    deviceKeyPromise = loadOrCreateDeviceKeyUnlocked().catch((err) => {
+      deviceKeyPromise = null
+      throw err
+    })
+  }
+  return deviceKeyPromise
+}
+
 async function encryptText(plaintext: string): Promise<string> {
   const key = await getOrCreateDeviceKey()
   if (key.kind === 'crypto') return aesGcmEncryptTextWithCryptoKey(key.key, plaintext)
@@ -357,12 +333,12 @@ async function encryptText(plaintext: string): Promise<string> {
 }
 
 /**
- * Decrypt a device-wrapped field. Legacy plaintext (64-hex) is returned as-is for one-shot migration.
+ * Decrypt a device-wrapped field.
  * Password-wrapped blobs are left untouched (caller handles unlock).
+ * Cleartext 64-hex secrets are not a stored encoding.
  */
 async function decryptText(ciphertext: string): Promise<string> {
   if (isPasswordWrappedSk(ciphertext)) return ciphertext
-  if (isLegacyPlainSkHex(ciphertext)) return ciphertext
   if (!isDeviceWrappedSk(ciphertext)) {
     throw new Error('Unrecognized secret key encoding')
   }
@@ -378,10 +354,18 @@ export async function loadEncryptedJson<T extends Record<string, unknown>>(
   encryptedFields: (keyof T)[],
 ): Promise<T> {
   const data = await loadJson<T>(key, fallback)
+  const atRest = { ...data }
+  let droppedPlainSecret = false
 
   for (const field of encryptedFields) {
     const value = data[field]
     if (typeof value === 'string' && value) {
+      if (isLegacyPlainSkHex(value)) {
+        delete data[field]
+        delete atRest[field]
+        droppedPlainSecret = true
+        continue
+      }
       if (isPasswordWrappedSk(value)) continue
       try {
         data[field] = (await decryptText(value)) as T[keyof T]
@@ -395,6 +379,17 @@ export async function loadEncryptedJson<T extends Record<string, unknown>>(
     }
   }
 
+  if (droppedPlainSecret) {
+    writeLocalStorageMirror(key, atRest)
+    if (storageConsentGiven) {
+      try {
+        await saveToIndexedDB(key, atRest)
+      } catch {
+        // In-memory state already has the cleartext field removed.
+      }
+    }
+  }
+
   return data
 }
 
@@ -404,6 +399,11 @@ export async function saveEncryptedJson<T extends Record<string, unknown>>(
   value: T,
   encryptedFields: (keyof T)[],
 ): Promise<boolean> {
+  // Refuse RAM-only wrap keys: ciphertext would survive a reload, the key would not.
+  if (!storageConsentGiven) {
+    throw new Error('Cannot save encrypted data without storage consent')
+  }
+
   const data = { ...value }
 
   for (const field of encryptedFields) {

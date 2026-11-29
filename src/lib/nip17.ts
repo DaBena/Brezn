@@ -19,6 +19,12 @@ export const NIP17_KINDS = {
 } as const
 
 const TWO_DAYS_SEC = 2 * 24 * 60 * 60
+/** Soft cap on decrypted JSON payloads from untrusted wraps. */
+const MAX_DECRYPTED_JSON_CHARS = 200_000
+const MAX_TAGS = 64
+const MAX_TAG_PARTS = 16
+const MAX_TAG_PART_CHARS = 1024
+const MAX_CONTENT_CHARS = 100_000
 const utf8Encoder = new TextEncoder()
 
 export type UnsignedEvent = {
@@ -52,15 +58,17 @@ function isHex32(input: string): boolean {
 }
 
 function validateEventShape(event: UnsignedEvent): boolean {
-  if (typeof event.kind !== 'number') return false
-  if (typeof event.content !== 'string') return false
-  if (typeof event.created_at !== 'number') return false
+  if (!Number.isSafeInteger(event.kind) || event.kind < 0) return false
+  if (typeof event.content !== 'string' || event.content.length > MAX_CONTENT_CHARS) return false
+  if (!Number.isSafeInteger(event.created_at) || event.created_at < 0) return false
+  // Reject millisecond-looking timestamps and far-future clocks (NIP-59 uses recent past).
+  if (event.created_at > Math.floor(Date.now() / 1000) + TWO_DAYS_SEC) return false
   if (typeof event.pubkey !== 'string' || !isHex32(event.pubkey)) return false
-  if (!Array.isArray(event.tags)) return false
+  if (!Array.isArray(event.tags) || event.tags.length > MAX_TAGS) return false
   for (const tag of event.tags) {
-    if (!Array.isArray(tag)) return false
+    if (!Array.isArray(tag) || tag.length === 0 || tag.length > MAX_TAG_PARTS) return false
     for (const part of tag) {
-      if (typeof part !== 'string') return false
+      if (typeof part !== 'string' || part.length > MAX_TAG_PART_CHARS) return false
     }
   }
   return true
@@ -116,7 +124,18 @@ function encryptJson(data: unknown, privateKey: string | Uint8Array, publicKey: 
 }
 
 function decryptJson<T>(content: string, privateKey: string | Uint8Array, senderPubkey: string): T {
-  return JSON.parse(decryptFromPubkey(content, privateKey, senderPubkey)) as T
+  const plain = decryptFromPubkey(content, privateKey, senderPubkey)
+  if (plain.length > MAX_DECRYPTED_JSON_CHARS) {
+    throw new Error('decrypted payload too large')
+  }
+  return JSON.parse(plain) as T
+}
+
+function eventAddressesPubkey(event: { tags: string[][] }, pubkey: string): boolean {
+  const want = pubkey.toLowerCase()
+  return event.tags.some(
+    (t) => t[0] === 'p' && typeof t[1] === 'string' && t[1].toLowerCase() === want,
+  )
 }
 
 export function createChatRumor(
@@ -182,14 +201,30 @@ export function unwrapGiftWrap(wrap: Event, recipientSecretKey: string | Uint8Ar
   if (wrap.kind !== NIP17_KINDS.giftWrap) {
     throw new Error(`unexpected wrap kind ${wrap.kind}, expected ${NIP17_KINDS.giftWrap}`)
   }
-  const seal = decryptJson<Event>(wrap.content, recipientSecretKey, wrap.pubkey)
+  if (typeof wrap.pubkey !== 'string' || !isHex32(wrap.pubkey)) {
+    throw new Error('gift wrap pubkey is invalid')
+  }
+  if (typeof wrap.content !== 'string' || !wrap.content) {
+    throw new Error('gift wrap content is missing')
+  }
+
+  const sk =
+    typeof recipientSecretKey === 'string' ? hexToBytes(recipientSecretKey) : recipientSecretKey
+  const recipientPubkey = getPublicKey(sk)
+  // Outer p-tag is advisory in the wild; when present it must address us.
+  const wrapPTags = wrap.tags.filter((t) => t[0] === 'p' && typeof t[1] === 'string')
+  if (wrapPTags.length > 0 && !eventAddressesPubkey(wrap, recipientPubkey)) {
+    throw new Error('gift wrap is not addressed to recipient')
+  }
+
+  const seal = decryptJson<Event>(wrap.content, sk, wrap.pubkey)
   if (seal.kind !== NIP17_KINDS.seal) {
     throw new Error(`unexpected seal kind ${seal.kind}, expected ${NIP17_KINDS.seal}`)
   }
   if (!verifyEvent(seal)) {
     throw new Error('seal signature is invalid')
   }
-  const rumor = decryptJson<Rumor>(seal.content, recipientSecretKey, seal.pubkey)
+  const rumor = decryptJson<Rumor>(seal.content, sk, seal.pubkey)
   if (rumor.pubkey !== seal.pubkey) {
     throw new Error(`rumor pubkey ${rumor.pubkey} does not match seal pubkey ${seal.pubkey}`)
   }
@@ -205,6 +240,13 @@ export function unwrapGiftWrap(wrap: Event, recipientSecretKey: string | Uint8Ar
   })
   if (rumor.id !== expectedId) {
     throw new Error('rumor id does not match its content')
+  }
+  // Incoming: we must be in p-tags. Self-copy: author is us (peer is in p-tags).
+  const rumorAuthor = rumor.pubkey.toLowerCase()
+  if (rumorAuthor !== recipientPubkey) {
+    if (!eventAddressesPubkey(rumor, recipientPubkey)) {
+      throw new Error('rumor is not addressed to recipient')
+    }
   }
   return rumor
 }
@@ -225,9 +267,12 @@ export function rumorToLogicalEvent(rumor: Rumor): Event {
 /** Peer pubkey for a 1:1 kind-14 rumor relative to `me`. */
 export function dmPeerFromRumor(rumor: Rumor, me: string): string | null {
   const my = me.toLowerCase()
+  const pTags = rumor.tags
+    .filter((t) => t[0] === 'p' && typeof t[1] === 'string' && isHex32(t[1].toLowerCase()))
+    .map((t) => t[1]!.toLowerCase())
   if (rumor.pubkey.toLowerCase() === my) {
-    const p = rumor.tags.find((t) => t[0] === 'p' && typeof t[1] === 'string')?.[1]
-    return p?.toLowerCase() ?? null
+    return pTags.find((p) => p !== my) ?? pTags[0] ?? null
   }
+  if (!pTags.includes(my)) return null
   return rumor.pubkey.toLowerCase()
 }

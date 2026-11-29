@@ -6,6 +6,7 @@ import * as nostrToolsNip44 from 'nostr-tools/nip44'
 import {
   dmPeerFromRumor,
   finalizeEvent,
+  getEventHash,
   rumorToLogicalEvent,
   unwrapGiftWrap,
   wrapDirectMessage,
@@ -94,5 +95,53 @@ describe('nip17', () => {
       randomKey,
     )
     expect(() => unwrapGiftWrap(wrap, skB)).toThrow(/rumor id does not match/)
+  })
+
+  it('rejects a wrap whose p-tag does not address the unwrapper', () => {
+    const skA = generateSecretKey()
+    const skB = generateSecretKey()
+    const skC = generateSecretKey()
+    const pkB = getPublicKey(skB)
+    const pkC = getPublicKey(skC)
+    const { wraps } = wrapDirectMessage(skA, pkB, 'hola')
+    const toB = wraps.find((w) => w.tags.some((t) => t[0] === 'p' && t[1] === pkB))!
+    const misaddressed = { ...toB, tags: [['p', pkC]] }
+    expect(() => unwrapGiftWrap(misaddressed, skB)).toThrow(/not addressed to recipient/)
+  })
+
+  it('rejects an incoming rumor that omits the recipient p-tag', () => {
+    const skA = generateSecretKey()
+    const skB = generateSecretKey()
+    const pkB = getPublicKey(skB)
+    const { rumor } = wrapDirectMessage(skA, pkB, 'hola')
+    const stripped = {
+      kind: rumor.kind,
+      tags: [] as string[][],
+      content: rumor.content,
+      created_at: rumor.created_at,
+      pubkey: rumor.pubkey,
+    }
+    const strippedRumor = { ...stripped, id: getEventHash(stripped) }
+    const seal = finalizeEvent(
+      {
+        kind: 13,
+        content: encryptToPubkey(JSON.stringify(strippedRumor), skA, pkB),
+        created_at: rumor.created_at,
+        tags: [],
+      },
+      skA,
+    )
+    const randomKey = generateSecretKey()
+    const wrap = finalizeEvent(
+      {
+        kind: 1059,
+        content: encryptToPubkey(JSON.stringify(seal), randomKey, pkB),
+        created_at: rumor.created_at,
+        tags: [['p', pkB]],
+      },
+      randomKey,
+    )
+    expect(() => unwrapGiftWrap(wrap, skB)).toThrow(/not addressed to recipient/)
+    expect(dmPeerFromRumor(strippedRumor, pkB)).toBeNull()
   })
 })

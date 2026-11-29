@@ -11,6 +11,19 @@ export const GEOHASH_BASE32_CHARS = '0123456789bcdefghjkmnpqrstuvwxyz' as const
 
 const GEOHASH_CHAR_RE = /^[0-9b-hjkmnp-z]+$/
 
+/** True when `value` is base32 geohash (optionally exact length). */
+export function isValidGeohash(
+  value: string,
+  opts?: { exactLength?: number; maxLength?: number },
+): boolean {
+  const h = (value ?? '').trim().toLowerCase()
+  if (!h || !GEOHASH_CHAR_RE.test(h)) return false
+  const max = opts?.maxLength ?? GEOHASH_TAG_LEN_MAX
+  if (h.length > max) return false
+  if (opts?.exactLength != null && h.length !== opts.exactLength) return false
+  return true
+}
+
 /** All 32 one-character geohash prefixes (global geotagged `#g` query). */
 export const GEOHASH_BASE32_PREFIXES: readonly string[] = GEOHASH_BASE32_CHARS.split('')
 

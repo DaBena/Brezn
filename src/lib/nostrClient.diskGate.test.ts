@@ -40,9 +40,9 @@ describe('nostrClient disk persistence', () => {
   })
 
   it.skipIf(typeof indexedDB === 'undefined')(
-    'migrates a legacy localStorage secret into IndexedDB before deleting it',
+    'does not adopt a cleartext secret left in localStorage',
     async () => {
-      const { grantBreznIndexedDbWrites } = await import('./storage')
+      const { grantBreznIndexedDbWrites, readIndexedDbValue } = await import('./storage')
       grantBreznIndexedDbWrites()
       const sk = generateSecretKey()
       const skHex = bytesToHex(sk)
@@ -68,10 +68,18 @@ describe('nostrClient disk persistence', () => {
       }
       expect(raw.skHex).toBeUndefined()
       expect(raw.pubkey).toBe(pubkey)
+      expect(JSON.stringify(raw)).not.toContain(skHex)
+
+      const rec = await readIndexedDbValue<{ skHex?: string }>(BREZN_APP_STATE_LS_KEY)
+      expect(rec.ok).toBe(true)
+      if (rec.ok) expect(rec.value?.skHex).not.toBe(skHex)
 
       const client = createNostrClient()
-      expect(client.getPublicIdentity().pubkey).toBe(pubkey)
-      expect(client.getPrivateIdentity().skHex).toBe(skHex)
+      expect(client.getPublicIdentity()).toEqual({
+        pubkey,
+        npub: nip19.npubEncode(pubkey),
+      })
+      expect(() => client.getPrivateIdentity()).toThrow(/nsec backup/i)
     },
   )
 

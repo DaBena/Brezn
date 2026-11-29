@@ -31,7 +31,7 @@ describe('nostrClient identity (no accounts)', () => {
     const id = client.getPublicIdentity()
     expect(id.pubkey).toMatch(/^[0-9a-f]{64}$/i)
     expect(id.npub).toMatch(/^npub1/i)
-    // Secret key is stored in IndexedDB (encrypted) or in localStorage in fallback; either way identity persists.
+    // Secret key stays in memory here; the durable copy is encrypted in IndexedDB.
     const privateId = client.getPrivateIdentity()
     expect(typeof privateId.skHex).toBe('string')
     expect(privateId.skHex).toHaveLength(64)
@@ -154,16 +154,20 @@ describe('nostrClient blocked pubkeys', () => {
     const validPubkey = 'a'.repeat(64)
     const invalidPubkey = 'b'.repeat(32) // too short
     const emptyPubkey = ''
+    const nonHex = 'g'.repeat(64)
+    const upperPubkey = 'AB'.repeat(32)
 
     await client.setBlockedPubkeys([
       validPubkey,
       invalidPubkey,
       emptyPubkey,
+      nonHex,
+      upperPubkey,
       '  ' + validPubkey + '  ',
     ])
     const blocked = client.getBlockedPubkeys()
 
-    expect(blocked).toEqual([validPubkey])
+    expect(blocked).toEqual([validPubkey, 'ab'.repeat(32)])
   })
 
   it('removes duplicates from blocked pubkeys', async () => {

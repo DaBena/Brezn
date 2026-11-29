@@ -13,7 +13,7 @@ import {
   syncBreznIndexedDbWriteConsentFromStorage,
   isBreznStorageConsentGranted,
   scrubSkHexFromLocalStorageMirror,
-  noteSkHexDurableInIndexedDb,
+  readIndexedDbValue,
 } from './storage'
 
 function withStore(mode: IDBTransactionMode, run: (store: IDBObjectStore) => void): Promise<void> {
@@ -176,28 +176,54 @@ describe('storage', () => {
     expect(raw.pubkey).toBe('b'.repeat(64))
   })
 
-  it('keeps a legacy app-state skHex until IndexedDB durability is recorded', () => {
+  it('drops a cleartext app-state secret instead of keeping it in the mirror', () => {
     const legacy = 'ab'.repeat(32)
     localStorage.setItem(
       BREZN_APP_STATE_LS_KEY,
       JSON.stringify({ skHex: legacy, pubkey: 'cd'.repeat(32), mutedTerms: [] }),
     )
     saveJsonSync(BREZN_APP_STATE_LS_KEY, { pubkey: 'cd'.repeat(32), mutedTerms: ['x'] })
-    const kept = JSON.parse(localStorage.getItem(BREZN_APP_STATE_LS_KEY) || '{}') as {
-      skHex?: string
-      mutedTerms?: string[]
-    }
-    expect(kept.skHex).toBe(legacy)
-    expect(kept.mutedTerms).toEqual(['x'])
-
-    noteSkHexDurableInIndexedDb()
-    saveJsonSync(BREZN_APP_STATE_LS_KEY, { pubkey: 'cd'.repeat(32), mutedTerms: ['y'] })
     const dropped = JSON.parse(localStorage.getItem(BREZN_APP_STATE_LS_KEY) || '{}') as {
       skHex?: string
       mutedTerms?: string[]
     }
     expect(dropped.skHex).toBeUndefined()
-    expect(dropped.mutedTerms).toEqual(['y'])
+    expect(dropped.mutedTerms).toEqual(['x'])
+    expect(JSON.stringify(dropped)).not.toContain(legacy)
+  })
+
+  it('does not load or keep a cleartext secret field', async () => {
+    const plain = 'ab'.repeat(32)
+    await saveJson('clear-sk', { secret: plain, public: 'x' })
+    const loaded = await loadEncryptedJson('clear-sk', { secret: '', public: '' }, ['secret'])
+    expect(loaded.secret).toBeUndefined()
+    expect(loaded.public).toBe('x')
+
+    const stored = await loadJson('clear-sk', { secret: 'still-there', public: '' })
+    expect(stored.secret).toBeUndefined()
+    expect(stored.public).toBe('x')
+    expect(localStorage.getItem('clear-sk')).not.toContain(plain)
+  })
+
+  it('does not copy a localStorage skHex into IndexedDB', async () => {
+    const legacy = 'cd'.repeat(32)
+    localStorage.setItem(
+      BREZN_APP_STATE_LS_KEY,
+      JSON.stringify({ skHex: legacy, pubkey: 'ef'.repeat(32), mutedTerms: [] }),
+    )
+    const loaded = await loadJson<{ skHex?: string; pubkey?: string }>(BREZN_APP_STATE_LS_KEY, {})
+    expect(loaded.skHex).toBeUndefined()
+    expect(loaded.pubkey).toBe('ef'.repeat(32))
+
+    const mirrored = JSON.parse(localStorage.getItem(BREZN_APP_STATE_LS_KEY) || '{}') as {
+      skHex?: string
+    }
+    expect(mirrored.skHex).toBeUndefined()
+    expect(JSON.stringify(mirrored)).not.toContain(legacy)
+
+    const rec = await readIndexedDbValue<{ skHex?: string }>(BREZN_APP_STATE_LS_KEY)
+    expect(rec.ok).toBe(true)
+    if (rec.ok) expect(rec.value?.skHex).toBeUndefined()
   })
 
   it.skipIf(typeof indexedDB === 'undefined')(
@@ -267,6 +293,22 @@ describe('storage', () => {
       } finally {
         globalThis.CryptoKey = Original
       }
+    },
+  )
+
+  it.skipIf(typeof indexedDB === 'undefined')(
+    'shares one device key across parallel first writes',
+    async () => {
+      await Promise.all([
+        saveEncryptedJson('parallel-a', { secret: 'ab'.repeat(32) }, ['secret']),
+        saveEncryptedJson('parallel-b', { secret: 'cd'.repeat(32) }, ['secret']),
+      ])
+      const key = await readDeviceKey()
+      expect(key).toBeInstanceOf(CryptoKey)
+      const loadedA = await loadEncryptedJson('parallel-a', { secret: '' }, ['secret'])
+      const loadedB = await loadEncryptedJson('parallel-b', { secret: '' }, ['secret'])
+      expect(loadedA.secret).toBe('ab'.repeat(32))
+      expect(loadedB.secret).toBe('cd'.repeat(32))
     },
   )
 

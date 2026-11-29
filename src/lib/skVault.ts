@@ -19,6 +19,8 @@ export type SkProtection = typeof SK_PROTECTION_DEVICE | typeof SK_PROTECTION_PA
 
 /** OWASP PBKDF2-HMAC-SHA256 iteration count for new wraps (stored in the blob). */
 export const PBKDF2_ITERATIONS = 600_000
+/** Reject absurd iteration counts that would hang unlock (corrupt/manipulated blob). */
+export const PBKDF2_ITERATIONS_MAX = 2_000_000
 
 const PASSWORD_WRAP_PREFIX = 'v2:pbkdf2:'
 
@@ -28,6 +30,7 @@ export function isPasswordWrappedSk(value: string | undefined | null): boolean {
   return typeof value === 'string' && value.startsWith(PASSWORD_WRAP_PREFIX)
 }
 
+/** In-memory secret key (64 hex chars). This is not a value we store on disk. */
 export function isLegacyPlainSkHex(value: string | undefined | null): boolean {
   return typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value)
 }
@@ -57,7 +60,12 @@ export async function deriveAesKeyFromPassword(
 ): Promise<Uint8Array> {
   if (!password) throw new Error('Password required')
   if (salt.length < 16) throw new Error('Salt too short')
-  if (iterations < 100_000) throw new Error('PBKDF2 iteration count too low')
+  if (!Number.isSafeInteger(iterations) || iterations < 100_000) {
+    throw new Error('PBKDF2 iteration count too low')
+  }
+  if (iterations > PBKDF2_ITERATIONS_MAX) {
+    throw new Error('PBKDF2 iteration count too high')
+  }
 
   if (hasSubtlePbkdf2()) {
     try {
@@ -116,7 +124,11 @@ export async function unwrapSkWithPassword(wrapped: string, password: string): P
     throw new Error('Invalid password-wrapped key format')
   }
   const iterations = Number(parts[2])
-  if (!Number.isFinite(iterations) || iterations < 100_000) {
+  if (
+    !Number.isSafeInteger(iterations) ||
+    iterations < 100_000 ||
+    iterations > PBKDF2_ITERATIONS_MAX
+  ) {
     throw new Error('Invalid PBKDF2 iteration count')
   }
   const salt = base64ToBytes(parts[3]!)
@@ -148,7 +160,11 @@ export async function openPasswordSession(
     throw new Error('Invalid password-wrapped key format')
   }
   const iterations = Number(parts[2])
-  if (!Number.isFinite(iterations) || iterations < 100_000) {
+  if (
+    !Number.isSafeInteger(iterations) ||
+    iterations < 100_000 ||
+    iterations > PBKDF2_ITERATIONS_MAX
+  ) {
     throw new Error('Invalid PBKDF2 iteration count')
   }
   const salt = base64ToBytes(parts[3]!)
