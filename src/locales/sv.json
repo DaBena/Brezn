@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS-position",
-    "gpsTitle": "GPS-position"
+    "gpsTitle": "GPS-position",
+    "openCellAria": "Visa området {{geohash}} på kartan"
   },
   "postIdentity": {
     "openProfile": "Öppna profil"

@@ -74,6 +74,8 @@
     "serialize-javascript": "7.1.4",
     "deepmerge": "4.1.1",
     "glob": "14.0.6",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.10",
+    "cross-spawn": "7.1.1",
+    "terser": "5.51.3"
   }
 }

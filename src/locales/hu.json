@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS-hely",
-    "gpsTitle": "GPS-hely"
+    "gpsTitle": "GPS-hely",
+    "openCellAria": "{{geohash}} terület megjelenítése a térképen"
   },
   "postIdentity": {
     "openProfile": "Profil megnyitása"

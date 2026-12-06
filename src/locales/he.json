@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "מיקום GPS",
-    "gpsTitle": "מיקום GPS"
+    "gpsTitle": "מיקום GPS",
+    "openCellAria": "הצג את האזור {{geohash}} במפה"
   },
   "postIdentity": {
     "openProfile": "פתיחת פרופיל"

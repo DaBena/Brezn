@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "Locație GPS",
-    "gpsTitle": "Locație GPS"
+    "gpsTitle": "Locație GPS",
+    "openCellAria": "Arată zona {{geohash}} pe hartă"
   },
   "postIdentity": {
     "openProfile": "Deschide profilul"

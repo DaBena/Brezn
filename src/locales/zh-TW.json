@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS 位置",
-    "gpsTitle": "GPS 位置"
+    "gpsTitle": "GPS 位置",
+    "openCellAria": "在地圖上顯示區域 {{geohash}}"
   },
   "postIdentity": {
     "openProfile": "開啟個人檔案"

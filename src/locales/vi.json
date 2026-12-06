@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "Vị trí GPS",
-    "gpsTitle": "Vị trí GPS"
+    "gpsTitle": "Vị trí GPS",
+    "openCellAria": "Hiện vùng {{geohash}} trên bản đồ"
   },
   "postIdentity": {
     "openProfile": "Mở hồ sơ"

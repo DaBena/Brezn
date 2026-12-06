@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "موقعیت GPS",
-    "gpsTitle": "موقعیت GPS"
+    "gpsTitle": "موقعیت GPS",
+    "openCellAria": "نمایش ناحیه {{geohash}} روی نقشه"
   },
   "postIdentity": {
     "openProfile": "باز کردن پروفایل"

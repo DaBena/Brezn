@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "Lokasi GPS",
-    "gpsTitle": "Lokasi GPS"
+    "gpsTitle": "Lokasi GPS",
+    "openCellAria": "Tampilkan wilayah {{geohash}} di peta"
   },
   "postIdentity": {
     "openProfile": "Buka profil"

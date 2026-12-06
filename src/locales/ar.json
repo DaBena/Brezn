@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "موقع GPS",
-    "gpsTitle": "موقع GPS"
+    "gpsTitle": "موقع GPS",
+    "openCellAria": "عرض المنطقة {{geohash}} على الخريطة"
   },
   "postIdentity": {
     "openProfile": "فتح الملف"

@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS-Standort",
-    "gpsTitle": "GPS-Standort"
+    "gpsTitle": "GPS-Standort",
+    "openCellAria": "Gebiet {{geohash}} auf der Karte zeigen"
   },
   "postIdentity": {
     "openProfile": "Profil öffnen"

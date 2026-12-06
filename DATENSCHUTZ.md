@@ -57,7 +57,7 @@ Brezn nutzt Geohash-Zellen für ortsbezogene Feeds und Beiträge. Stammbeiträge
 
 Die In-App-Karte zeigt Geohash-Zellen. Du kannst eine Zelle frei wählen, indem du auf die Karte klickst (auch beim Erststart und später über Plus); alternativ GPS oder manuelle Geohash-Eingabe. Beim ersten Start zeigt die Karte eine Weltübersicht: Dabei können grobe OSM-Übersichtskacheln schon geladen werden, bevor du per Standortwahl dem Hinweis zugestimmt und den lokalen Speicher freigeschaltet hast. Das ist eine Netzwerkanfrage an den Kachelanbieter (nicht der IndexedDB-Schlüsselspeicher) und kann Verbindungsdaten wie deine IP übermitteln; der Kachelanbieter sieht dabei höchstens einen groben Kartenausschnitt, keinen fein aufgelösten Standort wie bei GPS oder einer gewählten Geohash-Zelle.
 
-Die Karte lädt OSM-Kacheln von `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Diese Anfragen senden im Referer-Header nur den Ursprung dieser Website. Die Kachelserver lehnen Anfragen ohne Referer ab; der Seitenpfad geht nicht mit. Nutzung und Datenschutz der Kacheln: [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) und [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy). Manche Distanz-Links führen zu `esp.info` (externe Zell-/Distanzansicht im Browser). Hinweise zu öffentlicher Zelle, Geo-Jittering und Timing: Abschnitt 8.
+Die Karte lädt OSM-Kacheln von `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Diese Anfragen senden im Referer-Header nur den Ursprung dieser Website. Die Kachelserver lehnen Anfragen ohne Referer ab; der Seitenpfad geht nicht mit. Nutzung und Datenschutz der Kacheln: [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) und [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy). Hinweise zu öffentlicher Zelle, Geo-Jittering und Timing: Abschnitt 8.
 
 ---
 
@@ -140,7 +140,7 @@ Der Anbieter **verkauft** keine personenbezogenen Daten und betreibt **keine** W
 
 1. Bereitstellung des Clients (GitHub-Pages-Build, Repository, optionale APK auf GitHub Releases).
 2. Geräteseitiger Speicher und Zugriff durch die Software (localStorage, IndexedDB, Cache Storage / Service Worker) und Geolocation über den Browser.
-3. Netzwerkanfragen des Clients bei Nutzung (Relays, Medien, Kartenkacheln, optionale `esp.info`-Links).
+3. Netzwerkanfragen des Clients bei Nutzung (Relays, Medien, Kartenkacheln).
 4. Optionale NIP-56-Report-Events.
 
 ### Quellen personenbezogener Daten
@@ -168,7 +168,7 @@ Eine Geohash-Zelle ist kein GPS-Fix, kann aber trotzdem **personenbezogene Daten
 | Hosting/Auslieferung der Builds über GitHub                                                                   | Art. 6 Abs. 1 lit. f DSGVO; eigene Grundlagen/Bedingungen von GitHub für deren Logs                                                                                                                                                                                                     |
 | Strikt erforderlicher Gerätespeicher für einen von dir angeforderten Dienst nach Opt-in (z. B. Einstellungen) | § 25 Abs. 2 Nr. 2 TDDDG, soweit anwendbar                                                                                                                                                                                                                                               |
 | Sonstiger Gerätespeicher/Zugriff (Caches, Service Worker) und Geolocation                                     | Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG (Einwilligung). Widerruf durch Löschen der Websitedaten / Verweigern der Erlaubnis; Funktionen können entfallen.                                                                                                                       |
-| Client-initiierte Verbindungen zu Relays, Medien, Karten, externen Zell-Links                                 | Deine Nutzung des Clients; Dritte verarbeiten als eigene Verantwortliche nach ihren Hinweisen. Standardendpunkte sind nur als Bootstrapping mitgeliefert (keine Betreiber-Empfehlung), damit die App vor dem Anpassen der Einstellungen läuft.                                          |
+| Client-initiierte Verbindungen zu Relays, Medien und Karten                                                   | Deine Nutzung des Clients; Dritte verarbeiten als eigene Verantwortliche nach ihren Hinweisen. Standardendpunkte sind nur als Bootstrapping mitgeliefert (keine Betreiber-Empfehlung), damit die App vor dem Anpassen der Einstellungen läuft.                                          |
 | Optionaler NIP-56-Report                                                                                      | Art. 6 Abs. 1 lit. a DSGVO (du sendest ihn bewusst)                                                                                                                                                                                                                                     |
 
 **Bereitstellung von Daten:** Du bist nicht gesetzlich verpflichtet, personenbezogene Daten anzugeben, um einen statischen Download der Software zu nutzen. Ohne Netz und ohne Standortwahl (mit Zustimmung zum Hinweis und Freischalten des lokalen Speichers) funktionieren viele Funktionen nicht. Veröffentlichen ist freiwillig und im Netz typischerweise irreversibel.
@@ -179,7 +179,6 @@ Eine Geohash-Zelle ist kein GPS-Fix, kann aber trotzdem **personenbezogene Daten
 - Relay-Betreiber auf deiner Liste (eingebaute Standard-Relays ab erstem Start nur als Bootstrapping, bis geändert).
 - Media-Hosts (einschließlich des eingebauten Standard-NIP-96-Hosts nur als Bootstrapping, bis geändert).
 - OpenStreetMap-Kachel-Infrastruktur, wenn du die In-App-Karte öffnest.
-- `esp.info`, wenn du einen Distanz-/Zell-Link öffnest.
 - Kein Verkauf von Empfängerlisten; kein Brezn-Werbenetzwerk.
 
 ### Internationale Übermittlungen
@@ -226,4 +225,4 @@ Der Anbieter kann diesen Hinweis anpassen, wenn sich Client oder Rechtslage änd
 
 Deutsche Fassung: diese Datei (`DATENSCHUTZ.md`). Englische Fassung: [`PRIVACY.md`](PRIVACY.md). Für Nutzerinnen und Nutzer in Deutschland ist der deutsche Text als primäre DSGVO-Information gedacht. Bei Abweichungen gilt zwingendes Recht; ansonsten für DSGVO-Fragen diesen deutschen Text bevorzugen und für die praxisnahe Formulierung in den Abschnitten 1-9 die englische Fassung.
 
-_Zuletzt aktualisiert: 2026-11-21._
+_Zuletzt aktualisiert: 2026-12-06._

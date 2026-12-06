@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "Position GPS",
-    "gpsTitle": "Position GPS"
+    "gpsTitle": "Position GPS",
+    "openCellAria": "Afficher la zone {{geohash}} sur la carte"
   },
   "postIdentity": {
     "openProfile": "Ouvrir le profil"

@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "Poloha GPS",
-    "gpsTitle": "Poloha GPS"
+    "gpsTitle": "Poloha GPS",
+    "openCellAria": "Zobrazit oblast {{geohash}} na mapě"
   },
   "postIdentity": {
     "openProfile": "Otevřít profil"

@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS-локація",
-    "gpsTitle": "GPS-локація"
+    "gpsTitle": "GPS-локація",
+    "openCellAria": "Показати область {{geohash}} на карті"
   },
   "postIdentity": {
     "openProfile": "Відкрити профіль"

@@ -57,7 +57,7 @@ Brezn uses geohash cells for location-based feeds and posts. Root posts get publ
 
 The in-app map shows geohash cells. You can choose a cell freely by clicking the map (on first run and later via plus); alternatively use GPS or enter a geohash manually. On first run the map shows a world overview: coarse OSM overview tiles may already load before you confirm the notice by choosing a location and unlocking local storage. That is a network request to the tile provider (not IndexedDB key storage) and can send connection data such as your IP; the tile provider sees at most a coarse map view, not a fine-grained location the way GPS or a chosen geohash cell would.
 
-The map loads OSM tiles from `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Those requests send only this site's origin in the Referer header. The tile servers reject requests that send none; the page path is not included. Tile use and privacy: [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) and [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy). Some distance links lead to `esp.info` (external cell/distance view in the browser). For public cells, geo jittering and timing, see section 8.
+The map loads OSM tiles from `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`. Those requests send only this site's origin in the Referer header. The tile servers reject requests that send none; the page path is not included. Tile use and privacy: [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) and [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy). For public cells, geo jittering and timing, see section 8.
 
 ---
 
@@ -140,7 +140,7 @@ The publisher does **not** sell personal data and does **not** run advertising o
 
 1. Making the client available (GitHub Pages build, repository, optional APK on GitHub Releases).
 2. On-device storage and access initiated by the software (localStorage, IndexedDB, Cache Storage / service worker) and geolocation via the browser.
-3. Network requests the client makes when you use it (relays, media, map tiles, optional `esp.info` links).
+3. Network requests the client makes when you use it (relays, media, map tiles).
 4. Optional NIP-56 report events.
 
 ### Sources of personal data
@@ -168,7 +168,7 @@ A geohash cell is not a GPS fix but can still be **personal data**. User-generat
 | Host/deliver builds via GitHub                                                                                  | Art. 6(1)(f) GDPR; GitHub's own bases/terms for their logs                                                                                                                                                                    |
 | Strictly necessary on-device storage for a service you request after opt-in (e.g. settings so the client works) | § 25(2) no. 2 TDDDG where applicable                                                                                                                                                                                          |
 | Other on-device storage/access (caches, SW) and geolocation                                                     | Art. 6(1)(a) GDPR and § 25(1) TDDDG (consent). Withdraw by clearing site data / refusing permission; features may stop working.                                                                                               |
-| Client-initiated connections to relays, media, maps, external cell links                                        | Your use of the client; third parties process as their own controllers under their notices. Defaults ship only as bootstrapping (not an endorsement) so the app works before you edit settings.                               |
+| Client-initiated connections to relays, media, and maps                                                         | Your use of the client; third parties process as their own controllers under their notices. Defaults ship only as bootstrapping (not an endorsement) so the app works before you edit settings.                               |
 | Optional NIP-56 report                                                                                          | Art. 6(1)(a) GDPR (you choose to send it)                                                                                                                                                                                     |
 
 **Provision of data:** You are not legally required to provide personal data to use a static download of the software. Without network use and without choosing a location (which confirms the notice and unlocks local storage), many features will not work. Publishing is voluntary and typically irreversible on the network.
@@ -179,7 +179,6 @@ A geohash cell is not a GPS fix but can still be **personal data**. User-generat
 - Relay operators on your list (built-in defaults from first start as bootstrapping only, until changed).
 - Media hosts (including the built-in default NIP-96 host as bootstrapping only, until changed).
 - OpenStreetMap tile infrastructure if you open the in-app map.
-- `esp.info` if you open a distance/cell link.
 - No sale of recipient lists; no Brezn ad network.
 
 ### International transfers
@@ -226,4 +225,4 @@ The publisher may update this notice when the client or legal requirements chang
 
 English version: this file (`PRIVACY.md`). German version: [`DATENSCHUTZ.md`](DATENSCHUTZ.md). For users in Germany, the German text is intended as the primary GDPR information. If translations diverge, mandatory law prevails; otherwise prefer the German text for GDPR questions and this English text for the practical wording in sections 1-9.
 
-_Last updated: 2026-11-21._
+_Last updated: 2026-12-06._

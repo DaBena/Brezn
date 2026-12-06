@@ -7,7 +7,6 @@ import {
   formatApproxDistance,
   generateGeohashTags,
   GeolocationRequestFailedError,
-  geohashCellMapUrl,
   getBrowserLocation,
   isValidGeohash,
   parsePublishGeohashInput,
@@ -86,18 +85,8 @@ describe('geo', () => {
     })
   })
 
-  describe('geohashCellMapUrl', () => {
-    it('links to esp.info cell viewer for the geohash', () => {
-      expect(geohashCellMapUrl('u1hzz')).toBe('https://esp.info/geohash/u1hzz')
-    })
-    it('rejects invalid geohash characters', () => {
-      expect(geohashCellMapUrl('ailo')).toBeNull()
-      expect(geohashCellMapUrl('')).toBeNull()
-    })
-  })
-
   describe('calculateApproxDistance', () => {
-    it('returns text, bearing and geohash cell map URL', () => {
+    it('returns text, bearing and the longest geohash cell', () => {
       const evt = {
         tags: [
           ['g', 'u1'],
@@ -108,8 +97,12 @@ describe('geo', () => {
       expect(info).not.toBeNull()
       expect(info!.text).toMatch(/m|km/)
       expect(info!.text.startsWith('~')).toBe(false)
-      expect(info!.mapUrl).toBe('https://esp.info/geohash/u1hzz')
+      expect(info!.geohash).toBe('u1hzz')
       expect(info!.bearingDeg).toEqual(expect.any(Number))
+    })
+    it('drops tags that are not a geohash', () => {
+      const evt = { tags: [['g', 'ailo']] } as Event
+      expect(calculateApproxDistance(evt, { lat: 48.14, lon: 11.58 })).toBeNull()
     })
   })
 

@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS konumu",
-    "gpsTitle": "GPS konumu"
+    "gpsTitle": "GPS konumu",
+    "openCellAria": "{{geohash}} bölgesini haritada göster"
   },
   "postIdentity": {
     "openProfile": "Profili aç"

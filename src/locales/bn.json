@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS অবস্থান",
-    "gpsTitle": "GPS অবস্থান"
+    "gpsTitle": "GPS অবস্থান",
+    "openCellAria": "মানচিত্রে {{geohash}} এলাকা দেখান"
   },
   "postIdentity": {
     "openProfile": "প্রোফাইল খুলুন"

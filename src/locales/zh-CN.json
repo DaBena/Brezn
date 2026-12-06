@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS 定位",
-    "gpsTitle": "GPS 定位"
+    "gpsTitle": "GPS 定位",
+    "openCellAria": "在地图上显示区域 {{geohash}}"
   },
   "postIdentity": {
     "openProfile": "打开资料"

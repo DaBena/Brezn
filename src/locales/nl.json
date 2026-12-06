@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS-locatie",
-    "gpsTitle": "GPS-locatie"
+    "gpsTitle": "GPS-locatie",
+    "openCellAria": "Gebied {{geohash}} op de kaart tonen"
   },
   "postIdentity": {
     "openProfile": "Profiel openen"

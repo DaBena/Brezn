@@ -161,23 +161,13 @@ export function bearingDegrees(from: GeoPoint, to: GeoPoint): number | null {
   return ((θ % 360) + 360) % 360
 }
 
-/**
- * External map that shows a geohash cell as a bounding rectangle (not a point marker).
- * Uses esp.info — dedicated geohash viewer with OSM tiles + cell outline.
- */
-export function geohashCellMapUrl(hash: string): string | null {
-  const h = (hash ?? '').trim().toLowerCase()
-  if (!h || !GEOHASH_CHAR_RE.test(h)) return null
-  return `https://esp.info/geohash/${encodeURIComponent(h)}`
-}
-
 export type ApproxDistanceInfo = {
   /** Distance text without direction prefix, e.g. "2,3 km". */
   text: string
   /** Bearing from viewer to target (0 = north, clockwise), or null if undefined. */
   bearingDeg: number | null
-  /** Map URL for the geohash cell (rectangle), not an exact point. */
-  mapUrl: string
+  /** Longest geohash tag on the event. The in-app map draws this cell, not a point. */
+  geohash: string
 }
 
 export function geohashApproxCellSizeKm(len: number): { wKm: number; hKm: number } | null {
@@ -307,12 +297,12 @@ export function calculateApproxDistance(
   if (!p) return null
   const km = haversineDistanceKm(viewerPoint, p)
   const text = formatApproxDistance(km, g.length)
-  const mapUrl = geohashCellMapUrl(g)
-  if (!text || !mapUrl) return null
+  const cell = g.trim().toLowerCase()
+  if (!text || !cell || !GEOHASH_CHAR_RE.test(cell)) return null
   return {
     text,
     bearingDeg: bearingDegrees(viewerPoint, p),
-    mapUrl,
+    geohash: cell,
   }
 }
 

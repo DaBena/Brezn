@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS 위치",
-    "gpsTitle": "GPS 위치"
+    "gpsTitle": "GPS 위치",
+    "openCellAria": "지도에서 영역 {{geohash}} 보기"
   },
   "postIdentity": {
     "openProfile": "프로필 열기"

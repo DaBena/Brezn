@@ -284,7 +284,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS 位置",
-    "gpsTitle": "GPS 位置"
+    "gpsTitle": "GPS 位置",
+    "openCellAria": "地図で区域 {{geohash}} を表示"
   },
   "postIdentity": {
     "openProfile": "プロフィールを開く"

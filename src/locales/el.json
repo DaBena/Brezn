@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "Τοποθεσία GPS",
-    "gpsTitle": "Τοποθεσία GPS"
+    "gpsTitle": "Τοποθεσία GPS",
+    "openCellAria": "Εμφάνιση περιοχής {{geohash}} στον χάρτη"
   },
   "postIdentity": {
     "openProfile": "Άνοιγμα προφίλ"

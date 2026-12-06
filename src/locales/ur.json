@@ -296,7 +296,8 @@
   },
   "geohashMap": {
     "gpsAria": "GPS مقام",
-    "gpsTitle": "GPS مقام"
+    "gpsTitle": "GPS مقام",
+    "openCellAria": "نقشے پر علاقہ {{geohash}} دکھائیں"
   },
   "postIdentity": {
     "openProfile": "پروفائل کھولیں"

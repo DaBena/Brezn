@@ -133,16 +133,25 @@ export function Sheet(props: {
     }
 
     function onKeyDown(e: KeyboardEvent) {
+      const dialog = dialogRef.current
+      if (!dialog) return
+
       if (e.key === 'Escape') {
         if (!dismissible) return
+        // Close only the topmost dialog, even if focus is still on the control that opened it.
+        const top = document.querySelectorAll('[role="dialog"]')
+        if (top[top.length - 1] !== dialog) return
         e.preventDefault()
         onCloseRef.current()
         return
       }
 
+      // A sheet portaled above this one owns Tab.
+      const active = document.activeElement as HTMLElement | null
+      const focusedDialog = active?.closest('[role="dialog"]')
+      if (focusedDialog && focusedDialog !== dialog) return
+
       if (e.key !== 'Tab') return
-      const dialog = dialogRef.current
-      if (!dialog) return
 
       const focusables = getFocusableElements(dialog)
       if (!focusables.length) {
@@ -150,7 +159,6 @@ export function Sheet(props: {
         return
       }
 
-      const active = document.activeElement as HTMLElement | null
       const idx = active ? focusables.indexOf(active) : -1
       const goingBack = e.shiftKey
 
