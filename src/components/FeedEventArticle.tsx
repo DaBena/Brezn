@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Event } from '../lib/nostrPrimitives'
 import type { Profile } from '../hooks/useProfiles'
@@ -13,6 +13,8 @@ import { isNip52CalendarKind } from '../lib/nip52'
 import { PostIdentity } from './PostIdentity'
 import { HeartIcon } from './HeartIcon'
 import { DistanceLabel } from './DistanceLabel'
+
+const OPEN_MOVE_MAX_PX = 10
 
 export type FeedEventArticleProps =
   | {
@@ -76,6 +78,24 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
   const { evt, isDeleted, contentPreview, distance, onOpenThread, client } = props
   const ts = formatEventCardTimestamp(evt.created_at)
   const dist = distance ? <DistanceLabel info={distance} /> : null
+  const pressStartRef = useRef<{ x: number; y: number } | null>(null)
+
+  const rememberPress = (e: PointerEvent<HTMLElement>) => {
+    pressStartRef.current = { x: e.clientX, y: e.clientY }
+  }
+
+  const openFromClick = (e: MouseEvent<HTMLElement>) => {
+    const start = pressStartRef.current
+    pressStartRef.current = null
+    if (
+      start &&
+      (Math.abs(e.clientX - start.x) > OPEN_MOVE_MAX_PX ||
+        Math.abs(e.clientY - start.y) > OPEN_MOVE_MAX_PX)
+    ) {
+      return
+    }
+    onOpenThread(evt)
+  }
 
   const openKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -124,7 +144,8 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
       <article
         role="button"
         tabIndex={0}
-        onClick={() => onOpenThread(evt)}
+        onPointerDown={rememberPress}
+        onClick={openFromClick}
         onKeyDown={openKeyDown}
         className={feedListPostCardClass}
         aria-label={t('feedArticle.openPost')}
@@ -158,7 +179,8 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
     <article
       role="button"
       tabIndex={0}
-      onClick={() => onOpenThread(evt)}
+      onPointerDown={rememberPress}
+      onClick={openFromClick}
       onKeyDown={openKeyDown}
       className={feedListPostCardClass}
       aria-label={t('feedArticle.openPost')}

@@ -50,21 +50,25 @@ export function DistanceLabel({ info }: Props) {
       </button>
       {open && typeof document !== 'undefined'
         ? createPortal(
-            <Sheet
-              open
-              title={info.geohash}
-              onClose={() => setOpen(false)}
-              zIndexClassName="z-[60]"
-              scrollable={false}
-            >
-              <div className="h-[min(62dvh,calc(100dvh-7rem))] w-full overflow-hidden rounded-lg border border-brezn-border">
-                <GeohashMap
-                  geohash={info.geohash}
-                  className="h-full w-full"
-                  mapRelayoutTick={mapRelayoutTick}
-                />
-              </div>
-            </Sheet>,
+            // React bubbles portal events to the feed card.
+            <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              <Sheet
+                open
+                title={info.geohash}
+                onClose={() => setOpen(false)}
+                zIndexClassName="z-[60]"
+                scrollable={false}
+              >
+                <div className="h-[min(62dvh,calc(100dvh-7rem))] w-full overflow-hidden rounded-lg border border-brezn-border">
+                  <GeohashMap
+                    geohash={info.geohash}
+                    className="h-full w-full"
+                    mapRelayoutTick={mapRelayoutTick}
+                    fitPublishedCell
+                  />
+                </div>
+              </Sheet>
+            </div>,
             document.body,
           )
         : null}

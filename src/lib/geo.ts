@@ -337,6 +337,45 @@ export function getGeohashBounds(
   }
 }
 
+/** Picker tiles stay at about one 5-character cell, so the tile host sees no finer location. */
+export const PICK_MAP_MAX_ZOOM = 13
+/** OSM tiles stop here; closer map zooms scale the same tiles. */
+const OSM_TILE_MAX_ZOOM = 19
+/** Lets a very small published cell still grow toward the 180px target. */
+const CELL_VIEW_MAP_MAX_ZOOM = 22
+
+function zoomForCellPixels(
+  bounds: { minLat: number; maxLat: number; minLon: number; maxLon: number },
+  px: number,
+): number {
+  const midLat = (bounds.minLat + bounds.maxLat) / 2
+  const latSpan = Math.max(bounds.maxLat - bounds.minLat, 1e-12)
+  const lonSpan = Math.max(
+    (bounds.maxLon - bounds.minLon) * Math.cos((midLat * Math.PI) / 180),
+    1e-12,
+  )
+  const span = Math.min(latSpan, lonSpan)
+  return Math.ceil(Math.log2((px * 360) / (span * 256)))
+}
+
+/** Long cells: tiles at least ~48px, map view ~180px so the rectangle stays visible. */
+export function cellViewZoomLimits(hash: string): { mapMaxZoom: number; tileMaxZoom: number } {
+  const h = (hash ?? '').trim()
+  const bounds = getGeohashBounds(h)
+  if (!bounds || h.length <= 5) {
+    return { mapMaxZoom: PICK_MAP_MAX_ZOOM, tileMaxZoom: PICK_MAP_MAX_ZOOM }
+  }
+  const tileMaxZoom = Math.min(
+    OSM_TILE_MAX_ZOOM,
+    Math.max(PICK_MAP_MAX_ZOOM, zoomForCellPixels(bounds, 48)),
+  )
+  const mapMaxZoom = Math.min(
+    CELL_VIEW_MAP_MAX_ZOOM,
+    Math.max(tileMaxZoom, zoomForCellPixels(bounds, 180)),
+  )
+  return { mapMaxZoom, tileMaxZoom }
+}
+
 /**
  * Gets the appropriate zoom level for displaying a geohash on a map.
  * @param hash - Geohash string

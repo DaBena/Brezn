@@ -8,6 +8,7 @@ import {
   generateGeohashTags,
   GeolocationRequestFailedError,
   getBrowserLocation,
+  cellViewZoomLimits,
   isValidGeohash,
   parsePublishGeohashInput,
 } from './geo'
@@ -82,6 +83,20 @@ describe('geo', () => {
     })
     it('returns null when points coincide', () => {
       expect(bearingDegrees({ lat: 10, lon: 20 }, { lat: 10, lon: 20 })).toBeNull()
+    })
+  })
+
+  describe('cellViewZoomLimits', () => {
+    it('keeps a 5-character cell at the picker zoom cap', () => {
+      expect(cellViewZoomLimits('u1hzz')).toEqual({ mapMaxZoom: 13, tileMaxZoom: 13 })
+    })
+    it('raises the cap so a long cell stays visible', () => {
+      const limits = cellViewZoomLimits('u3k41e9v')
+      expect(limits.mapMaxZoom).toBeGreaterThan(13)
+      expect(limits.tileMaxZoom).toBeGreaterThan(13)
+      expect(limits.tileMaxZoom).toBeLessThanOrEqual(19)
+      expect(limits.mapMaxZoom).toBeGreaterThanOrEqual(limits.tileMaxZoom)
+      expect(limits.mapMaxZoom).toBeLessThanOrEqual(22)
     })
   })
 

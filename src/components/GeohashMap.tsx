@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import {
+  cellViewZoomLimits,
   encodeGeohash,
   getGeohashMapParams,
+  PICK_MAP_MAX_ZOOM,
   WORLD_MANUAL_PICK_MAP_CENTER,
   WORLD_MANUAL_PICK_MAP_ZOOM,
   type GeoPoint,
@@ -11,12 +13,6 @@ import { readCssVar } from '../lib/readCssVar'
 import type L from 'leaflet'
 
 type LeafletModule = typeof import('leaflet')
-
-/**
- * Finest OSM tile is about one 5-character geohash cell.
- * Street-level zoom would tell the tile host more than a post publishes.
- */
-const MAP_TILE_MAX_ZOOM = 13
 
 type LatLonBounds = { minLat: number; maxLat: number; minLon: number; maxLon: number }
 
@@ -35,6 +31,15 @@ function resolveLayout(worldPick: boolean, gh: string): MapLayout | null {
   return { center: p.center, zoom: p.zoom, bounds: p.bounds }
 }
 
+const GOLDEN_SECTION = 1 / ((1 + Math.sqrt(5)) / 2)
+
+/** ~38% inset per side, so the cell stays near a quarter of the map. */
+function cellContextPadding(map: L.Map): L.PointExpression {
+  const size = map.getSize()
+  const inset = 1 - GOLDEN_SECTION
+  return [Math.round(size.x * inset), Math.round(size.y * inset)]
+}
+
 function scheduleInvalidateAndFit(
   map: L.Map,
   rectangle: L.Rectangle | null,
@@ -49,7 +54,10 @@ function scheduleInvalidateAndFit(
         [b.minLat, b.minLon],
         [b.maxLat, b.maxLon],
       ] as L.LatLngBoundsLiteral)
-      map.fitBounds(rectangle.getBounds(), { padding: [20, 20], animate: false })
+      map.fitBounds(rectangle.getBounds(), {
+        padding: cellContextPadding(map),
+        animate: false,
+      })
     } else {
       map.setView([layout.center.lat, layout.center.lon], layout.zoom, { animate: false })
     }
@@ -117,6 +125,7 @@ export function GeohashMap(props: {
   /** geo5 cells with feed posts (viewer cell should already be omitted). */
   postGeo5?: string[]
   mapRelayoutTick?: number
+  fitPublishedCell?: boolean
 }) {
   const {
     geohash = '',
@@ -128,6 +137,7 @@ export function GeohashMap(props: {
     gpsTitle,
     postGeo5 = [],
     mapRelayoutTick = 0,
+    fitPublishedCell = false,
   } = props
   const gpsLabels = {
     ariaLabel: gpsAriaLabel ?? 'GPS location',
@@ -148,6 +158,7 @@ export function GeohashMap(props: {
   gpsLabelsRef.current = gpsLabels
 
   const leafletLibRef = useRef<LeafletModule | null>(null)
+  const tileLayerRef = useRef<L.TileLayer | null>(null)
   const postGeo5LayerRef = useRef<L.LayerGroup | null>(null)
   const postGeo5Ref = useRef(postGeo5)
   postGeo5Ref.current = postGeo5
@@ -179,6 +190,7 @@ export function GeohashMap(props: {
         mapRef.current = null
         rectangleRef.current = null
         postGeo5LayerRef.current = null
+        tileLayerRef.current = null
         leafletLibRef.current = null
       }
     }
@@ -190,9 +202,18 @@ export function GeohashMap(props: {
     const worldPickMode = worldPick === true
     const layout = resolveLayout(worldPickMode, geohash)
     if (!layout) return
+    const zoomLimits = fitPublishedCell
+      ? cellViewZoomLimits(geohash)
+      : { mapMaxZoom: PICK_MAP_MAX_ZOOM, tileMaxZoom: PICK_MAP_MAX_ZOOM }
 
     const map = mapRef.current
     if (map) {
+      map.setMaxZoom(zoomLimits.mapMaxZoom)
+      const tiles = tileLayerRef.current
+      if (tiles) {
+        tiles.options.maxZoom = zoomLimits.mapMaxZoom
+        tiles.options.maxNativeZoom = zoomLimits.tileMaxZoom
+      }
       const rect = layout.bounds ? rectangleRef.current : null
       scheduleInvalidateAndFit(map, rect, layout, syncPostGeo5)
       return attachCellSelectClick(map, onCellSelectRef.current ?? undefined)
@@ -211,17 +232,20 @@ export function GeohashMap(props: {
 
         const newMap = L.map(mapContainerRef.current!, {
           center: [layout.center.lat, layout.center.lon],
-          zoom: layout.zoom,
-          maxZoom: MAP_TILE_MAX_ZOOM,
+          zoom: Math.min(layout.zoom, zoomLimits.mapMaxZoom),
+          maxZoom: zoomLimits.mapMaxZoom,
+          // Whole zoom steps cannot keep that margin; the next step would fill the map.
+          zoomSnap: fitPublishedCell ? 0 : 1,
           zoomControl: true,
           attributionControl: true,
           zoomAnimation: false,
         })
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        tileLayerRef.current = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution:
             '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-          maxZoom: MAP_TILE_MAX_ZOOM,
+          maxZoom: zoomLimits.mapMaxZoom,
+          maxNativeZoom: zoomLimits.tileMaxZoom,
           // Tile servers answer with a "blocked" PNG when the Referer is missing.
           // strict-origin sends the site origin only, not the path or query.
           referrerPolicy: 'strict-origin',
@@ -275,6 +299,7 @@ export function GeohashMap(props: {
 
         if (runId !== effectRunIdRef.current) {
           postGeo5LayerRef.current = null
+          tileLayerRef.current = null
           leafletLibRef.current = null
           newMap.remove()
           return
@@ -291,7 +316,7 @@ export function GeohashMap(props: {
     return () => {
       if (cleanup) cleanup()
     }
-  }, [geohash, mapRelayoutTick, worldPick])
+  }, [geohash, mapRelayoutTick, worldPick, fitPublishedCell])
 
   useEffect(() => {
     syncPostGeo5()
