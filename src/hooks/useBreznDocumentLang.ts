@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ensureUiLocale } from '../i18n/i18n'
 import { resolveNavigatorLocale } from '../i18n/localeStorage'
 
 /** Keep `html` `lang` / `dir` in sync with i18n (RTL for Arabic, Persian, Hebrew, Urdu). */
@@ -18,7 +19,7 @@ export function useBreznDocumentLang(): void {
 
   useEffect(() => {
     const onNavigatorLanguageChange = () => {
-      void i18n.changeLanguage(resolveNavigatorLocale())
+      void ensureUiLocale(resolveNavigatorLocale())
     }
     window.addEventListener('languagechange', onNavigatorLanguageChange)
     return () => window.removeEventListener('languagechange', onNavigatorLanguageChange)

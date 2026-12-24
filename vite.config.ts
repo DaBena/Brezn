@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -10,6 +11,12 @@ function normalizeBasePath(input?: string) {
 }
 
 const base = normalizeBasePath(process.env.BASE_PATH)
+
+/** UI languages loaded on demand. English stays in the main bundle as fallback. */
+const lazyLocaleCodes = fs
+  .readdirSync('src/locales')
+  .filter((file) => file.endsWith('.json') && file !== 'en.json')
+  .map((file) => file.replace(/\.json$/, ''))
 
 /** Last package segment under node_modules (handles nested .pnpm paths). */
 function npmPackageFromModuleId(id: string): string | null {
@@ -118,6 +125,18 @@ export default defineConfig({
         // Only use globPatterns in production to avoid dev-dist warnings
         ...(process.env.NODE_ENV === 'production' && {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2}'],
+          globIgnores: lazyLocaleCodes.map((code) => `**/${code}-*.js`),
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }) =>
+                new RegExp(`/((?:${lazyLocaleCodes.join('|')}))-[^/]+\\.js$`).test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'brezn-locales',
+                expiration: { maxEntries: 8 },
+              },
+            },
+          ],
         }),
         // Only use navigateFallback in production - in dev mode, let Vite handle routing
         ...(process.env.NODE_ENV === 'production' && {

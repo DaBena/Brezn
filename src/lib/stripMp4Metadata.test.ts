@@ -171,4 +171,27 @@ describe('stripMp4ContainerMetadata', () => {
     })
     await expect(stripMp4ContainerMetadata(fakeMp4)).rejects.toThrow(/not an mp4\/mov container/i)
   })
+
+  test('refuses a container whose box walk stops early', async () => {
+    const gpsPayload = new TextEncoder().encode('+48.2082+016.3738/')
+    const bad = new Uint8Array(8)
+    bad.set(u32be(3), 0)
+    bad.set(fourcc('free'), 4)
+    const fileBytes = concat(
+      box('ftyp', concat(fourcc('isom'), u32be(0), fourcc('isom'))),
+      bad,
+      box('moov', box('udta', box('©xyz', gpsPayload))),
+    )
+    const input = new File([fileBytes], 'clip.mp4', { type: 'video/mp4' })
+    await expect(stripMp4ContainerMetadata(input)).rejects.toThrow(/could not be parsed/i)
+  })
+
+  test('refuses trailing bytes that are not a complete box', async () => {
+    const fileBytes = concat(
+      box('ftyp', concat(fourcc('isom'), u32be(0), fourcc('isom'))),
+      new Uint8Array([0, 0, 0]),
+    )
+    const input = new File([fileBytes], 'clip.mp4', { type: 'video/mp4' })
+    await expect(stripMp4ContainerMetadata(input)).rejects.toThrow(/could not be parsed/i)
+  })
 })

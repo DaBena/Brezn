@@ -130,6 +130,7 @@ export function isMp4OrMovFile(file: File): boolean {
 /**
  * Walk ISO BMFF boxes in `[rangeStart, rangeEnd)`:
  * strip privacy boxes to `free`, zero header timestamps.
+ * Throws when a box size is invalid or the range is not fully consumed.
  * @returns number of mutations applied
  */
 export function stripMp4MetadataInPlace(bytes: Uint8Array): number {
@@ -137,7 +138,7 @@ export function stripMp4MetadataInPlace(bytes: Uint8Array): number {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let mutations = 0
 
-  function walk(rangeStart: number, rangeEnd: number) {
+  function walk(rangeStart: number, rangeEnd: number): boolean {
     let offset = rangeStart
     while (offset + 8 <= rangeEnd) {
       const sizeField = readU32(view, offset)
@@ -146,7 +147,7 @@ export function stripMp4MetadataInPlace(bytes: Uint8Array): number {
       let boxSize: number
 
       if (sizeField === 1) {
-        if (offset + 16 > rangeEnd) break
+        if (offset + 16 > rangeEnd) return false
         boxSize = readU64AsNumber(view, offset + 8)
         headerSize = 16
       } else if (sizeField === 0) {
@@ -155,7 +156,7 @@ export function stripMp4MetadataInPlace(bytes: Uint8Array): number {
         boxSize = sizeField
       }
 
-      if (boxSize < headerSize || offset + boxSize > rangeEnd) break
+      if (boxSize < headerSize || offset + boxSize > rangeEnd) return false
 
       const contentStart = offset + headerSize
       const contentEnd = offset + boxSize
@@ -172,15 +173,17 @@ export function stripMp4MetadataInPlace(bytes: Uint8Array): number {
         if (type === 'meta' && childStart + 4 <= contentEnd) {
           childStart += 4
         }
-        walk(childStart, contentEnd)
+        if (!walk(childStart, contentEnd)) return false
       }
 
-      if (sizeField === 0) break
-      offset += boxSize
+      offset = sizeField === 0 ? rangeEnd : offset + boxSize
     }
+    return offset === rangeEnd
   }
 
-  walk(0, bytes.length)
+  if (!walk(0, bytes.length)) {
+    throw new Error('MP4/MOV container could not be parsed')
+  }
   return mutations
 }
 
