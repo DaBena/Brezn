@@ -429,6 +429,7 @@ export function ComposerSheet(props: {
       ) : null}
       <textarea
         ref={textareaRef}
+        data-testid="composer-body"
         value={composerText}
         onChange={(e) => {
           setComposerText(e.target.value)

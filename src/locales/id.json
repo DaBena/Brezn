@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - menampilkan posting yang terakhir dilihat (hanya baca).",
-    "locationTitle": "Lokasi untuk feed lokal",
-    "locationBody": "Aplikasi perlu area perkiraan untuk posting lokal. Bisa diubah nanti (klik peta atau geohash lebih pendek). Brezn memakai sel geohash publik (~5 km), bukan koordinat GPS mentah. Sel itu tetap data lokasi yang bertahan. Brezn tidak ditujukan untuk di bawah 16 tahun; posting publik bertanda lokasi bukan untuk anak di bawah umur. Peta dunia dapat memuat ubin kasar sebelum persetujuan - tanpa mengungkapkan lokasi halus.",
-    "privacyStorage": "Memilih lokasi juga mengaktifkan penyimpanan lokal di perangkat ini (pengaturan, kunci pribadi). Relay dan host media bawaan hanya untuk pengawal awal, bukan rekomendasi. Tidak ada pelacak analitik penerbit. Browser tetap terhubung ke relay dan, jika peta/unggah, ke host lain. Detail:",
+    "locationTitle": "Posting di sekitarmu",
+    "locationBody": "Brezn menampilkan apa yang terjadi di dekatmu dan membagikan area sekitar 5 × 5 km, bukan titik GPS.",
+    "privacyStorage": "Pengaturan dan kunci tetap di perangkat ini. Relay, media, dan peta dapat melihat IP Anda. Selengkapnya:",
     "privacyLink": "Privasi",
-    "privacyDisclaimer": "Aplikasi memuat konten pihak ketiga (relay Nostr, host media, ubin peta). Operator itu dapat menerima dan mencatat data koneksi seperti IP. Penerbit tidak mengontrol konten atau retensi mereka.",
-    "privacyConfirm": "Dengan melanjutkan Anda menegaskan telah membaca pemberitahuan ini, berusia minimal 16 tahun (atau usia persetujuan digital yang berlaku di tempat tinggal Anda), dan menerimanya.",
+    "privacyConfirm": "Mengizinkan lokasi berarti Anda sudah membaca ini dan berusia minimal 16 tahun.",
     "allowLocation": "Izinkan lokasi",
     "errorTitle": "Kesalahan",
     "tryAgain": "Coba lagi",
@@ -89,11 +88,11 @@
     "changePassword": "Ubah kata sandi",
     "disablePassword": "Nonaktifkan kata sandi",
     "currentPassword": "Kata sandi saat ini",
-    "newPassword": "Kata sandi baru (min. 8 karakter)",
+    "newPassword": "Kata sandi baru (min. 12 karakter)",
     "confirmPassword": "Konfirmasi kata sandi",
     "passwordSave": "Simpan",
     "passwordWorking": "Memproses…",
-    "passwordTooShort": "Kata sandi harus minimal 8 karakter.",
+    "passwordTooShort": "Kata sandi harus minimal 12 karakter.",
     "passwordMismatch": "Kata sandi tidak cocok.",
     "passwordEnabled": "Perlindungan kata sandi diaktifkan.",
     "passwordChanged": "Kata sandi diperbarui.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publikasi gagal.",
     "offlineComments": "Offline - komentar hanya baca.",
-    "offlineDelete": "Offline - event penghapusan tidak bisa dikirim."
+    "offlineDelete": "Offline - event penghapusan tidak bisa dikirim.",
+    "deepLinkInvalid": "Tautan ini tidak menunjuk ke sebuah catatan.",
+    "deepLinkNotFound": "Catatan ini tidak ditemukan di relay-mu.",
+    "deepLinkBlocked": "Catatan ini berasal dari pengguna yang diblokir."
   },
   "thread": {
     "reportReason": "Alasan laporan (opsional)",

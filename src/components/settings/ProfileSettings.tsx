@@ -199,10 +199,8 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
                     setProfileUploadState('uploading')
                     setProfileUploadError(null)
                     try {
-                      let fileToUpload = file
-                      if (!name.endsWith('.svg')) {
-                        fileToUpload = await compressImage(file, 1920, 1920, 0.85)
-                      }
+                      // SVG included: redrawing to JPEG drops scripts and embedded metadata.
+                      const fileToUpload = await compressImage(file, 1920, 1920, 0.85)
 
                       const maxBytes = 5 * 1024 * 1024 // 5 MB
                       if (fileToUpload.size > maxBytes) {

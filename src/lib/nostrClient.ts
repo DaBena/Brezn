@@ -15,6 +15,7 @@ import {
   dmPeerFromRumor,
   rumorToLogicalEvent,
   unwrapGiftWrap,
+  verifyEvent,
   wrapDirectMessage,
 } from './nip17'
 import { NOSTR_KINDS } from './breznNostr'
@@ -77,6 +78,12 @@ export const DEFAULT_RELAYS = [
 
 /** Bump when DEFAULT_RELAYS gains URLs so older saved bootstrap lists pick them up once. */
 const BOOTSTRAP_RELAYS_REV = 1
+
+/** Keep Schnorr checks on every relay event. NDK would otherwise sample down toward 10%. */
+export const NDK_SIGNATURE_VALIDATION = {
+  initialValidationRatio: 1,
+  lowestValidationRatio: 1,
+} as const
 
 const LS_KEY = BREZN_APP_STATE_LS_KEY
 
@@ -261,6 +268,12 @@ export type BreznNostrClient = {
    * Exactly this list (or bootstrap defaults when the user cleared overrides)—never silent additions via outbox or NIP-65 auto-connect.
    */
   getRelays(): string[]
+
+  /**
+   * Resolves when at least one configured relay is connected, or when `timeoutMs` elapses.
+   * Used by id lookups so a cold start does not treat "still connecting" as a miss.
+   */
+  whenRelaysReady(timeoutMs?: number): Promise<boolean>
 
   /** Pin a manual relay list (normalized, max 30, persisted). */
   setRelays(relays: string[]): void
@@ -935,6 +948,8 @@ function normalizeRelayUrlStrict(input: string): string {
     const proto = u.protocol ? u.protocol.slice(0, -1) : 'missing'
     throw new Error(`Failed to add relay: use encrypted WebSocket URL (wss://), not ${proto}`)
   }
+  u.username = ''
+  u.password = ''
   u.hash = ''
   u.search = ''
   const s = u.toString()
@@ -1013,6 +1028,7 @@ export function createNostrClient(): BreznNostrClient {
     enableOutboxModel: false,
     /** Same rationale: do not pull writers’ relay lists from the signer/NIP-65 automatically. */
     autoConnectUserRelays: false,
+    ...NDK_SIGNATURE_VALIDATION,
   })
 
   type ActiveSub = {
@@ -1073,6 +1089,30 @@ export function createNostrClient(): BreznNostrClient {
       clearTimeout(subSchedulerTimeout)
       subSchedulerTimeout = null
     }
+  }
+
+  const RELAY_READY_POLL_MS = 50
+  const RELAY_READY_DEFAULT_TIMEOUT_MS = 8000
+
+  function connectedRelayCount(): number {
+    try {
+      return ndk.pool.connectedRelays().length
+    } catch {
+      return 0
+    }
+  }
+
+  async function whenRelaysReady(timeoutMs = RELAY_READY_DEFAULT_TIMEOUT_MS): Promise<boolean> {
+    if (!shouldConnectNdkRelays) return true
+    if (getRelays().length === 0) return false
+    const deadline = Date.now() + Math.max(0, timeoutMs)
+    while (Date.now() < deadline) {
+      if (connectedRelayCount() > 0) return true
+      await new Promise((resolve) => {
+        globalThis.setTimeout(resolve, RELAY_READY_POLL_MS)
+      })
+    }
+    return connectedRelayCount() > 0
   }
 
   function getRelays(): string[] {
@@ -1672,6 +1712,9 @@ export function createNostrClient(): BreznNostrClient {
     }
 
     if (event.kind === NOSTR_KINDS.encryptedDm) {
+      if (!verifyEvent(event)) {
+        throw new Error('DM event signature is invalid')
+      }
       const senderPubkey = event.pubkey
       const isFromMe = senderPubkey.toLowerCase() === me
       let decryptedContent: string
@@ -2171,6 +2214,7 @@ export function createNostrClient(): BreznNostrClient {
     subscribe,
     subscribeGrouped,
     getRelays,
+    whenRelaysReady,
     setRelays,
     clearRelayOverrides,
     getMutedTerms,

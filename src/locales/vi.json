@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Ngoại tuyến - hiển thị bài đăng đã xem lần cuối (chỉ đọc).",
-    "locationTitle": "Vị trí cho bảng tin địa phương",
-    "locationBody": "Ứng dụng cần khu vực xấp xỉ để hiển thị bài địa phương. Bạn có thể đổi sau (nhấp bản đồ hoặc geohash ngắn hơn). Brezn dùng ô geohash công khai (~5 km), không phải tọa độ GPS thô. Ô đó vẫn là dữ liệu vị trí lâu dài. Brezn không dành cho người dưới 16 tuổi; bài đăng công khai gắn vị trí không dành cho trẻ vị thành niên. Bản đồ thế giới có thể tải ô bản đồ thô trước khi đồng ý - không lộ vị trí chi tiết.",
-    "privacyStorage": "Chọn vị trí cũng bật lưu trữ cục bộ trên thiết bị này (cài đặt, khóa riêng). Relay và máy chủ media có sẵn chỉ để khởi động, không phải khuyến nghị. Không có trình theo dõi phân tích của nhà phát hành. Trình duyệt vẫn kết nối relay và khi mở bản đồ/tải lên thì tới máy chủ khác. Chi tiết:",
+    "locationTitle": "Bài viết quanh bạn",
+    "locationBody": "Brezn cho thấy chuyện đang xảy ra gần bạn và chia sẻ vùng khoảng 5 × 5 km, không phải điểm GPS.",
+    "privacyStorage": "Cài đặt và khóa ở lại trên thiết bị này. Relay, media và bản đồ có thể thấy IP của bạn. Thêm:",
     "privacyLink": "Quyền riêng tư",
-    "privacyDisclaimer": "Ứng dụng tải nội dung từ bên thứ ba (relay Nostr, máy chủ media, ô bản đồ). Họ có thể nhận và ghi nhật ký dữ liệu kết nối như IP. Nhà phát hành không kiểm soát nội dung hay thời gian lưu của họ.",
-    "privacyConfirm": "Tiếp tục nghĩa là bạn xác nhận đã đọc thông báo này, bạn ít nhất 16 tuổi (hoặc độ tuổi đồng ý kỹ thuật số áp dụng nơi bạn sống) và bạn chấp nhận.",
+    "privacyConfirm": "Cho phép vị trí nghĩa là bạn đã đọc điều này và bạn ít nhất 16 tuổi.",
     "allowLocation": "Cho phép vị trí",
     "errorTitle": "Lỗi",
     "tryAgain": "Thử lại",
@@ -89,11 +88,11 @@
     "changePassword": "Đổi mật khẩu",
     "disablePassword": "Tắt mật khẩu",
     "currentPassword": "Mật khẩu hiện tại",
-    "newPassword": "Mật khẩu mới (tối thiểu 8 ký tự)",
+    "newPassword": "Mật khẩu mới (tối thiểu 12 ký tự)",
     "confirmPassword": "Xác nhận mật khẩu",
     "passwordSave": "Lưu",
     "passwordWorking": "Đang xử lý…",
-    "passwordTooShort": "Mật khẩu phải có ít nhất 8 ký tự.",
+    "passwordTooShort": "Mật khẩu phải có ít nhất 12 ký tự.",
     "passwordMismatch": "Mật khẩu không khớp.",
     "passwordEnabled": "Đã bật bảo vệ bằng mật khẩu.",
     "passwordChanged": "Đã cập nhật mật khẩu.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Đăng thất bại.",
     "offlineComments": "Ngoại tuyến - chỉ đọc bình luận.",
-    "offlineDelete": "Ngoại tuyến - không gửi được sự kiện xóa."
+    "offlineDelete": "Ngoại tuyến - không gửi được sự kiện xóa.",
+    "deepLinkInvalid": "Liên kết này không trỏ tới một ghi chú.",
+    "deepLinkNotFound": "Không tìm thấy ghi chú này trên relay của bạn.",
+    "deepLinkBlocked": "Ghi chú này đến từ người dùng đã bị chặn."
   },
   "thread": {
     "reportReason": "Lý do báo cáo (tuỳ chọn)",

@@ -191,7 +191,7 @@ export function Feed(props: {
           <div className="text-sm font-semibold">{t('feed.locationTitle')}</div>
           <div className="mt-1 text-sm text-brezn-muted">{t('feed.locationBody')}</div>
           {showCookieNotice ? (
-            <div className="mt-2 text-sm text-brezn-muted space-y-1">
+            <div className="mt-2 space-y-1 text-sm text-brezn-muted">
               <p>
                 {t('feed.privacyStorage')}{' '}
                 <a
@@ -202,9 +202,7 @@ export function Feed(props: {
                 >
                   {t('feed.privacyLink')}
                 </a>
-                .
               </p>
-              <p>{t('feed.privacyDisclaimer')}</p>
               <p>{t('feed.privacyConfirm')}</p>
             </div>
           ) : null}

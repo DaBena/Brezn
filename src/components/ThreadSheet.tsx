@@ -6,6 +6,7 @@ import type { GeoPoint } from '../lib/geo'
 import { calculateApproxDistance } from '../lib/geo'
 import { buttonBase, reactionButtonClasses } from '../lib/buttonStyles'
 import { NOSTR_KINDS } from '../lib/breznNostr'
+import { nip56ReportTags } from '../lib/nip56'
 import { useReplies } from '../hooks/useReplies'
 import { useProfiles, type Profile } from '../hooks/useProfiles'
 import { useToast } from './ToastContext'
@@ -255,14 +256,10 @@ export function ThreadSheet(props: {
     try {
       // Send NIP-56 report event if reason is provided
       if (reportReason.trim()) {
-        const tags: string[][] = [
-          ['p', root.pubkey],
-          ['e', root.id],
-        ]
         await client.publish({
           kind: NOSTR_KINDS.report,
           content: reportReason.trim(), // NIP-56: Report reason goes in content field
-          tags,
+          tags: nip56ReportTags(root.pubkey, root.id),
         })
       }
 
@@ -296,14 +293,10 @@ export function ThreadSheet(props: {
     try {
       // Send NIP-56 report event if reason is provided
       if (replyReportReason.trim()) {
-        const tags: string[][] = [
-          ['p', reply.pubkey],
-          ['e', reply.id],
-        ]
         await client.publish({
           kind: NOSTR_KINDS.report,
           content: replyReportReason.trim(), // NIP-56: Report reason goes in content field
-          tags,
+          tags: nip56ReportTags(reply.pubkey, reply.id),
         })
       }
 
@@ -594,6 +587,7 @@ export function ThreadSheet(props: {
 
             <div className="-mx-4 mt-3 bg-brezn-panel px-4 pb-[env(safe-area-inset-bottom)] pt-3">
               <textarea
+                data-testid="thread-reply"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={t('thread.replyPlaceholder')}

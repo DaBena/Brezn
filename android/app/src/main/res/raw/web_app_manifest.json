@@ -1,12 +1,12 @@
 {
   "name": "Brezn",
   "short_name": "Brezn",
-  "description": "Nostr-Client für lokale Posts.",
+  "description": "Nostr PWA for local feeds. Posts by a rough area of about 5 × 5 km.",
   "start_url": "/Brezn/?utm_source=pwa",
   "display": "standalone",
   "background_color": "#161618",
   "theme_color": "#161618",
-  "lang": "de",
+  "lang": "en",
   "scope": "/Brezn/",
   "dir": "ltr",
   "icons": [

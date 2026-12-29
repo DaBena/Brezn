@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - ultimi post visti (solo lettura).",
-    "locationTitle": "Posizione per il feed locale",
-    "locationBody": "L’app ha bisogno della tua zona approssimativa per i post locali. Puoi modificarla dopo (clic sulla mappa o geohash più corto). Brezn usa una cella geohash pubblica (~5 km), non coordinate GPS grezze. Quella cella resta un dato di posizione duraturo. Brezn non è rivolto ai minori di 16 anni; i post pubblici geolocalizzati non sono per minori. La mappa mondiale può caricare tasselli grossolani prima del consenso - senza rivelare una posizione fine.",
-    "privacyStorage": "Scegliere una posizione abilita anche l’archiviazione locale su questo dispositivo (impostazioni, chiave privata). I relay e l’host media integrati servono solo all’avvio iniziale, non sono una raccomandazione. Nessun tracker analitico dell’editore. Il browser si collega comunque ai relay e, se apri mappe o carichi file, ad altri host. Dettagli:",
+    "locationTitle": "Post della tua zona",
+    "locationBody": "Brezn mostra cosa succede vicino a te e condivide un’area di circa 5 × 5 km, non un punto GPS.",
+    "privacyStorage": "Impostazioni e chiave restano su questo dispositivo. Relay, media e mappe possono vedere il tuo IP. Altro:",
     "privacyLink": "Privacy",
-    "privacyDisclaimer": "L’app carica contenuti di terzi (relay Nostr, host media, tile mappe). Quegli operatori possono ricevere e registrare dati di connessione come il tuo IP. L’editore non controlla i loro contenuti né la conservazione.",
-    "privacyConfirm": "Continuando confermi di aver letto questo avviso, di avere almeno 16 anni (o l’età di consenso digitale applicabile dove vivi) e di accettare.",
+    "privacyConfirm": "Consentire la posizione significa che hai letto questo e hai almeno 16 anni.",
     "allowLocation": "Consenti posizione",
     "errorTitle": "Errore",
     "tryAgain": "Riprova",
@@ -89,11 +88,11 @@
     "changePassword": "Cambia password",
     "disablePassword": "Disattiva password",
     "currentPassword": "Password attuale",
-    "newPassword": "Nuova password (min. 8 caratteri)",
+    "newPassword": "Nuova password (min. 12 caratteri)",
     "confirmPassword": "Conferma password",
     "passwordSave": "Salva",
     "passwordWorking": "Attendere…",
-    "passwordTooShort": "La password deve avere almeno 8 caratteri.",
+    "passwordTooShort": "La password deve avere almeno 12 caratteri.",
     "passwordMismatch": "Le password non coincidono.",
     "passwordEnabled": "Protezione con password attivata.",
     "passwordChanged": "Password aggiornata.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Pubblicazione fallita.",
     "offlineComments": "Offline - commenti solo lettura.",
-    "offlineDelete": "Offline - impossibile inviare l’evento di eliminazione."
+    "offlineDelete": "Offline - impossibile inviare l’evento di eliminazione.",
+    "deepLinkInvalid": "Questo link non punta a una nota.",
+    "deepLinkNotFound": "Questa nota non è stata trovata sui tuoi relay.",
+    "deepLinkBlocked": "Questa nota proviene da un utente bloccato."
   },
   "thread": {
     "reportReason": "Motivo segnalazione (opzionale)",

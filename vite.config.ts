@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -11,6 +12,82 @@ function normalizeBasePath(input?: string) {
 }
 
 const base = normalizeBasePath(process.env.BASE_PATH)
+
+/** Shared by the production PWA build and the Vite dev server. */
+const pwaManifest = {
+  name: 'Brezn',
+  short_name: 'Brezn',
+  description: 'Nostr PWA for local feeds. Posts by a rough area of about 5 × 5 km.',
+  start_url: `${base}?utm_source=pwa`,
+  scope: base,
+  display: 'standalone' as const,
+  background_color: '#161618',
+  theme_color: '#161618',
+  lang: 'en',
+  dir: 'ltr' as const,
+  icons: [
+    {
+      src: `${base}icons/brezn.svg`,
+      sizes: 'any',
+      type: 'image/svg+xml',
+      purpose: 'any',
+    },
+    {
+      src: `${base}icons/brezn-192.png`,
+      sizes: '192x192',
+      type: 'image/png',
+      purpose: 'any',
+    },
+    {
+      src: `${base}icons/brezn-512.png`,
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'any',
+    },
+    {
+      src: `${base}icons/brezn-192.png`,
+      sizes: '192x192',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+    {
+      src: `${base}icons/brezn-512.png`,
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+  ],
+  orientation: 'portrait' as const,
+  categories: ['social', 'utilities'],
+  // Prefer maskable icons, but fallback to regular icons if not available
+  prefer_related_applications: false,
+}
+
+/**
+ * vite-plugin-pwa writes `manifest.json` only for production builds.
+ * In `vite` dev, `/manifest.json` would otherwise fall through to `index.html`,
+ * and Chrome reports `Manifest: Line: 1, column: 1, Syntax error`.
+ */
+function serveDevWebManifest(): Plugin {
+  const manifestPath = `${base}manifest.json`
+  const body = JSON.stringify(pwaManifest)
+  return {
+    name: 'brezn-dev-web-manifest',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split('?')[0]
+        if (pathname !== '/manifest.json' && pathname !== manifestPath) {
+          next()
+          return
+        }
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-cache')
+        res.end(body)
+      })
+    },
+  }
+}
 
 /** UI languages loaded on demand. English stays in the main bundle as fallback. */
 const lazyLocaleCodes = fs
@@ -60,6 +137,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    serveDevWebManifest(),
     VitePWA({
       // We register manually in-app to show an update toast.
       registerType: 'prompt',
@@ -73,54 +151,7 @@ export default defineConfig({
         'fatal-handler.js',
         'schema.jsonld',
       ],
-      manifest: {
-        name: 'Brezn',
-        short_name: 'Brezn',
-        description: 'Nostr-Client für lokale Posts.',
-        start_url: `${base}?utm_source=pwa`,
-        scope: base,
-        display: 'standalone',
-        background_color: '#161618',
-        theme_color: '#161618',
-        lang: 'de',
-        dir: 'ltr',
-        icons: [
-          {
-            src: `${base}icons/brezn.svg`,
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any',
-          },
-          {
-            src: `${base}icons/brezn-192.png`,
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: `${base}icons/brezn-512.png`,
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: `${base}icons/brezn-192.png`,
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-          {
-            src: `${base}icons/brezn-512.png`,
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-        orientation: 'portrait',
-        categories: ['social', 'utilities'],
-        // Prefer maskable icons, but fallback to regular icons if not available
-        prefer_related_applications: false,
-      },
+      manifest: pwaManifest,
       workbox: {
         // Only use globPatterns in production to avoid dev-dist warnings
         ...(process.env.NODE_ENV === 'production' && {
@@ -141,7 +172,7 @@ export default defineConfig({
         // Only use navigateFallback in production - in dev mode, let Vite handle routing
         ...(process.env.NODE_ENV === 'production' && {
           navigateFallback: `${base}offline.html`,
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /\/e\//],
         }),
         // No runtime cache for remote images or map tiles. Those URLs can outlive
         // the session and are finer-grained than the geohash Brezn publishes.

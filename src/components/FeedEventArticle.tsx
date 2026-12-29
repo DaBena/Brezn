@@ -148,6 +148,7 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
         onClick={openFromClick}
         onKeyDown={openKeyDown}
         className={feedListPostCardClass}
+        data-testid="feed-post"
         aria-label={t('feedArticle.openPost')}
       >
         <div className="flex items-start justify-between gap-2">

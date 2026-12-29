@@ -76,7 +76,7 @@ export function KeyManagement({ client }: KeyManagementProps) {
     setPwBusy(true)
     try {
       if (passwordMode === 'enable') {
-        if (pw1.length < 8) {
+        if (pw1.length < 12) {
           showToast(t('keyMgmt.passwordTooShort'), 'error')
           return
         }
@@ -88,7 +88,7 @@ export function KeyManagement({ client }: KeyManagementProps) {
         setProtection(client.getSkProtection())
         showToast(t('keyMgmt.passwordEnabled'))
       } else if (passwordMode === 'change') {
-        if (pw1.length < 8) {
+        if (pw1.length < 12) {
           showToast(t('keyMgmt.passwordTooShort'), 'error')
           return
         }

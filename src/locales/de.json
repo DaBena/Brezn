@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - zuletzt gesehene Beiträge (nur lesen).",
-    "locationTitle": "Standort für lokalen Feed",
-    "locationBody": "Die App braucht deine ungefähre Gegend für lokale Beiträge. Du kannst sie später ändern (Karte oder kürzerer Geohash). Brezn nutzt eine öffentliche Geohash-Zelle (~5 km), keine Roh-GPS-Koordinaten. Die Zelle ist trotzdem dauerhafte Standortdaten. Brezn richtet sich nicht an Kinder oder Jugendliche unter 16 Jahren; standortbezogene öffentliche Beiträge sind nichts für Minderjährige. Die Weltkarte kann grobe Kartenkacheln laden, bevor du zustimmst – das gibt keinen genauen Standort preis.",
-    "privacyStorage": "Mit der Standortwahl wird auch lokaler Speicher auf diesem Gerät freigeschaltet (Einstellungen, Privatschlüssel). Eingebaute Relays und Media-Host sind nur Bootstrapping, keine Empfehlung. Es gibt keinen Analyse-Tracker des Anbieters. Dein Browser verbindet sich trotzdem mit Relays und, wenn du Karten öffnest oder etwas hochlädst, mit anderen Hosts. Details:",
+    "locationTitle": "Beiträge aus deiner Gegend",
+    "locationBody": "Brezn zeigt, was in der Nähe passiert. Statt eines GPS-Punkts teilt es ein Gebiet von etwa 5 × 5 km.",
+    "privacyStorage": "Einstellungen und dein Schlüssel bleiben auf diesem Gerät. Relays, Medien und Karten können deine IP sehen. Mehr dazu:",
     "privacyLink": "Datenschutz",
-    "privacyDisclaimer": "Die App lädt Inhalte von Dritten (Nostr-Relays, Media-Hosts, Kartenkacheln). Diese Betreiber können Verbindungsdaten wie deine IP erhalten und protokollieren. Der Anbieter steuert deren Inhalte und Speicherdauer nicht.",
-    "privacyConfirm": "Mit Fortfahren bestätigst du, dass du diesen Hinweis gelesen hast, mindestens 16 Jahre alt bist (oder das an deinem Wohnort geltende Alter für digitale Einwilligung erreicht hast), und zustimmst.",
+    "privacyConfirm": "Standort erlauben heißt: du hast das gelesen und bist mindestens 16.",
     "allowLocation": "Standort erlauben",
     "errorTitle": "Fehler",
     "tryAgain": "Nochmal",
@@ -89,11 +88,11 @@
     "changePassword": "Passwort ändern",
     "disablePassword": "Passwort deaktivieren",
     "currentPassword": "Aktuelles Passwort",
-    "newPassword": "Neues Passwort (min. 8 Zeichen)",
+    "newPassword": "Neues Passwort (min. 12 Zeichen)",
     "confirmPassword": "Passwort bestätigen",
     "passwordSave": "Speichern",
     "passwordWorking": "Arbeitet…",
-    "passwordTooShort": "Passwort muss mindestens 8 Zeichen haben.",
+    "passwordTooShort": "Passwort muss mindestens 12 Zeichen haben.",
     "passwordMismatch": "Passwörter stimmen nicht überein.",
     "passwordEnabled": "Passwortschutz aktiviert.",
     "passwordChanged": "Passwort aktualisiert.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Posten fehlgeschlagen.",
     "offlineComments": "Offline - Kommentare nur lesbar.",
-    "offlineDelete": "Offline - Lösch-Ereignis kann nicht gesendet werden."
+    "offlineDelete": "Offline - Lösch-Ereignis kann nicht gesendet werden.",
+    "deepLinkInvalid": "Dieser Link zeigt auf keine Note.",
+    "deepLinkNotFound": "Diese Note wurde auf deinen Relays nicht gefunden.",
+    "deepLinkBlocked": "Diese Note stammt von einem blockierten Nutzer."
   },
   "thread": {
     "reportReason": "Grund für Meldung (optional)",

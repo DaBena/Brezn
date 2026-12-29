@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - naposledy zobrazené příspěvky (jen ke čtení).",
-    "locationTitle": "Poloha pro místní feed",
-    "locationBody": "Aplikace potřebuje tvou přibližnou oblast, aby zobrazila místní příspěvky. Později ji můžeš změnit (klik na mapu nebo kratší geohash). Brezn používá veřejnou geohash buňku (~5 km), ne surové GPS souřadnice. Ta buňka je přesto trvalý údaj o poloze. Brezn není určen dětem ani mladistvým do 16 let; veřejné příspěvky s polohou nejsou pro nezletilé. Mapa světa může před souhlasem načíst hrubé dlaždice - tím se přesná poloha neprozradí.",
-    "privacyStorage": "Volba polohy zapne i místní úložiště na tomto zařízení (nastavení, soukromý klíč). Vestavěné relaye a hostitel médií jsou jen pro výchozí start, ne doporučení. Vydavatel nemá analytický tracker. Prohlížeč se přesto připojuje k relayům a při mapách nebo nahrávání i k jiným hostitelům. Podrobnosti:",
+    "locationTitle": "Příspěvky z okolí",
+    "locationBody": "Brezn ukazuje, co se děje poblíž, a sdílí oblast asi 5 × 5 km, ne GPS bod.",
+    "privacyStorage": "Nastavení a klíč zůstanou na tomto zařízení. Relaye, média a mapy mohou vidět tvou IP. Více:",
     "privacyLink": "Soukromí",
-    "privacyDisclaimer": "Aplikace načítá obsah od třetích stran (Nostr relaye, hostitelé médií, mapové dlaždice). Ti provozovatelé mohou dostat a zaznamenat údaje o spojení, například tvou IP. Vydavatel neřídí jejich obsah ani dobu uchování.",
-    "privacyConfirm": "Pokračováním potvrzuješ přečtení tohoto upozornění, věk alespoň 16 let (nebo příslušný věk digitálního souhlasu tam, kde žiješ) a svůj souhlas.",
+    "privacyConfirm": "Povolením polohy potvrzuješ, že jsi to přečetl/a a je ti alespoň 16.",
     "allowLocation": "Povolit polohu",
     "errorTitle": "Chyba",
     "tryAgain": "Zkusit znovu",
@@ -89,11 +88,11 @@
     "changePassword": "Změnit heslo",
     "disablePassword": "Vypnout heslo",
     "currentPassword": "Současné heslo",
-    "newPassword": "Nové heslo (min. 8 znaků)",
+    "newPassword": "Nové heslo (min. 12 znaků)",
     "confirmPassword": "Potvrdit heslo",
     "passwordSave": "Uložit",
     "passwordWorking": "Pracuji…",
-    "passwordTooShort": "Heslo musí mít alespoň 8 znaků.",
+    "passwordTooShort": "Heslo musí mít alespoň 12 znaků.",
     "passwordMismatch": "Hesla se neshodují.",
     "passwordEnabled": "Ochrana heslem je zapnutá.",
     "passwordChanged": "Heslo je aktualizované.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publikování selhalo.",
     "offlineComments": "Offline - komentáře jsou jen ke čtení.",
-    "offlineDelete": "Offline - událost smazání nelze odeslat."
+    "offlineDelete": "Offline - událost smazání nelze odeslat.",
+    "deepLinkInvalid": "Tento odkaz neukazuje na žádnou poznámku.",
+    "deepLinkNotFound": "Tato poznámka nebyla na tvých relayích nalezena.",
+    "deepLinkBlocked": "Tato poznámka je od blokovaného uživatele."
   },
   "thread": {
     "reportReason": "Důvod nahlášení (volitelné)",

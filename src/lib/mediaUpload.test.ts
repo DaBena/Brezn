@@ -33,6 +33,16 @@ describe('extractUrlFromUploadResponse', () => {
       'https://img.example/d.png',
     )
   })
+
+  test('rejects a remote http url', () => {
+    expect(extractUrlFromUploadResponse({ url: 'http://img.example/a.png' })).toBeNull()
+  })
+
+  test('keeps a loopback http url for local upload hosts', () => {
+    expect(extractUrlFromUploadResponse({ url: 'http://127.0.0.1:8080/a.png' })).toBe(
+      'http://127.0.0.1:8080/a.png',
+    )
+  })
 })
 
 describe('toNip96WellKnownUrl', () => {

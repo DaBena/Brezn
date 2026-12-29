@@ -37,7 +37,7 @@ jobs:
           java-version: '17'
 
       - name: Install Bubblewrap CLI
-        run: npm install -g @bubblewrap/cli
+        run: npm install -g @bubblewrap/cli@1.28.1
 
       - name: Restore keystore from secret
         run: |

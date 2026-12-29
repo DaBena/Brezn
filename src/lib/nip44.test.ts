@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils'
-import { encryptToPubkey, getConversationKey, nip44 } from './nip44'
+import { decryptFromPubkey, encryptToPubkey, getConversationKey, nip44 } from './nip44'
 import { generateSecretKey, getPublicKey } from './nostrPrimitives'
 import * as nostrToolsNip44 from 'nostr-tools/nip44'
 import {
@@ -105,8 +105,31 @@ describe('nip17', () => {
     const pkC = getPublicKey(skC)
     const { wraps } = wrapDirectMessage(skA, pkB, 'hola')
     const toB = wraps.find((w) => w.tags.some((t) => t[0] === 'p' && t[1] === pkB))!
-    const misaddressed = { ...toB, tags: [['p', pkC]] }
+    const tampered = { ...toB, tags: [['p', pkC]] }
+    expect(() => unwrapGiftWrap(tampered, skB)).toThrow(/signature is invalid/)
+
+    const seal = JSON.parse(decryptFromPubkey(toB.content, skB, toB.pubkey)) as unknown
+    const randomKey = generateSecretKey()
+    const misaddressed = finalizeEvent(
+      {
+        kind: 1059,
+        content: encryptToPubkey(JSON.stringify(seal), randomKey, pkB),
+        created_at: toB.created_at,
+        tags: [['p', pkC]],
+      },
+      randomKey,
+    )
     expect(() => unwrapGiftWrap(misaddressed, skB)).toThrow(/not addressed to recipient/)
+  })
+
+  it('rejects a wrap with an invalid signature', () => {
+    const skA = generateSecretKey()
+    const skB = generateSecretKey()
+    const pkB = getPublicKey(skB)
+    const { wraps } = wrapDirectMessage(skA, pkB, 'hola')
+    const toB = wraps.find((w) => w.tags.some((t) => t[0] === 'p' && t[1] === pkB))!
+    const forged = { ...toB, sig: '00'.repeat(64) }
+    expect(() => unwrapGiftWrap(forged, skB)).toThrow(/signature is invalid/)
   })
 
   it('rejects an incoming rumor that omits the recipient p-tag', () => {

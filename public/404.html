@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brezn</title>
+    <script>
+      // GitHub Pages has no SPA fallback. Note links use /e/<id>, so send those
+      // to the app as ?e=<id>. Other missing paths go back to the app root.
+      ;(function () {
+        var path = location.pathname || '/'
+        var match = path.match(/^(.*\/)e\/([^/?#]+)\/?$/)
+        if (match) {
+          var token = match[2]
+          try {
+            token = decodeURIComponent(token)
+          } catch (e) {}
+          var next = match[1] + '?e=' + encodeURIComponent(token)
+          if (location.search && location.search !== '?') next += '&' + location.search.slice(1)
+          location.replace(next + location.hash)
+          return
+        }
+        var base = path.indexOf('/Brezn/') === 0 || path === '/Brezn' ? '/Brezn/' : '/'
+        location.replace(base)
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Brezn</p>
+    <!-- pad so older hosts treat this as a real 404 document -->
+    <p>
+      This address is not a file on the server. If you opened a note link, Brezn will continue at
+      the app URL.
+    </p>
+  </body>
+</html>

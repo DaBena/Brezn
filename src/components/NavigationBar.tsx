@@ -53,6 +53,7 @@ export function NavigationBar({
         <button
           type="button"
           onClick={onOpenMenu}
+          data-testid="nav-menu"
           aria-label={t('nav.openMenu')}
           className="h-9 w-9 shrink-0 rounded-lg text-black hover:opacity-80 dark:text-white grid place-items-center focus:outline-none"
         >

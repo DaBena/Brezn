@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - senast sedda inlägg (skrivskyddade).",
-    "locationTitle": "Plats för lokalt flöde",
-    "locationBody": "Appen behöver ditt ungefärliga område för att visa lokala inlägg. Du kan ändra det senare (klick på kartan eller kortare geohash). Brezn använder en offentlig geohash-cell (~5 km), inte råa GPS-koordinater. Cellen är ändå bestående platsdata. Brezn är inte avsett för barn eller ungdomar under 16 år; offentliga inlägg med plats är inte för minderåriga. Världskartan kan ladda grova kartplattor innan du samtycker - det avslöjar inte en exakt position.",
-    "privacyStorage": "När du väljer plats aktiveras också lokal lagring på den här enheten (inställningar, privat nyckel). Inbyggda relays och mediavärden är bara bootstrapping, inte en rekommendation. Det finns ingen analysspårare från utgivaren. Webbläsaren ansluter ändå till relays och, om du öppnar kartor eller laddar upp, till andra värdar. Detaljer:",
+    "locationTitle": "Inlägg i närheten",
+    "locationBody": "Brezn visar vad som händer i närheten och delar ett område på ungefär 5 × 5 km, inte en GPS-punkt.",
+    "privacyStorage": "Inställningar och nyckel stannar på den här enheten. Relays, media och kartor kan se din IP. Mer:",
     "privacyLink": "Integritet",
-    "privacyDisclaimer": "Appen hämtar innehåll från tredje parter (Nostr-relays, mediavärdar, kartplattor). De operatörerna kan ta emot och logga anslutningsdata som din IP-adress. Utgivaren styr inte deras innehåll eller lagringstid.",
-    "privacyConfirm": "Genom att fortsätta bekräftar du att du har läst det här meddelandet, att du är minst 16 år (eller den digitala samtyckesålder som gäller där du bor) och att du godkänner.",
+    "privacyConfirm": "Att tillåta plats betyder att du har läst det här och är minst 16 år.",
     "allowLocation": "Tillåt plats",
     "errorTitle": "Fel",
     "tryAgain": "Försök igen",
@@ -89,11 +88,11 @@
     "changePassword": "Byt lösenord",
     "disablePassword": "Inaktivera lösenord",
     "currentPassword": "Nuvarande lösenord",
-    "newPassword": "Nytt lösenord (minst 8 tecken)",
+    "newPassword": "Nytt lösenord (minst 12 tecken)",
     "confirmPassword": "Bekräfta lösenord",
     "passwordSave": "Spara",
     "passwordWorking": "Arbetar…",
-    "passwordTooShort": "Lösenordet måste ha minst 8 tecken.",
+    "passwordTooShort": "Lösenordet måste ha minst 12 tecken.",
     "passwordMismatch": "Lösenorden stämmer inte överens.",
     "passwordEnabled": "Lösenordsskyddet är aktiverat.",
     "passwordChanged": "Lösenordet är uppdaterat.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publiceringen misslyckades.",
     "offlineComments": "Offline - kommentarer kan bara läsas.",
-    "offlineDelete": "Offline - raderingshändelsen kan inte skickas."
+    "offlineDelete": "Offline - raderingshändelsen kan inte skickas.",
+    "deepLinkInvalid": "Den här länken pekar inte på en anteckning.",
+    "deepLinkNotFound": "Anteckningen hittades inte på dina relays.",
+    "deepLinkBlocked": "Anteckningen kommer från en blockerad användare."
   },
   "thread": {
     "reportReason": "Orsak till rapportering (valfritt)",

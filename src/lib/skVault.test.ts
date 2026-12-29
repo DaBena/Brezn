@@ -34,7 +34,8 @@ describe('skVault', () => {
   })
 
   it('rejects short passwords on wrap', async () => {
-    await expect(wrapSkWithPassword(SAMPLE_SK, 'short')).rejects.toThrow(/at least 8/)
+    await expect(wrapSkWithPassword(SAMPLE_SK, 'short')).rejects.toThrow(/at least 12/)
+    await expect(wrapSkWithPassword(SAMPLE_SK, '12345678901')).rejects.toThrow(/at least 12/)
   })
 
   it('rejects absurd PBKDF2 iteration counts on unwrap', async () => {

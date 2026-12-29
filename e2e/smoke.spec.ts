@@ -12,4 +12,11 @@ test.describe('smoke', () => {
     await expect(page.getByTestId('bootstrap-loading')).toBeHidden({ timeout: 60_000 })
     await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 })
   })
+
+  test('invalid note deep link is cleared from the URL', async ({ page }) => {
+    await page.goto('./?e=not-a-note')
+    await expect(page.getByTestId('bootstrap-loading')).toBeHidden({ timeout: 60_000 })
+    await expect(page.getByRole('main')).toBeVisible({ timeout: 30_000 })
+    await expect(page).not.toHaveURL(/[?&]e=/)
+  })
 })

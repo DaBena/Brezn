@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Event } from './lib/nostrPrimitives'
 import { ComposerSheet } from './components/ComposerSheet'
@@ -31,7 +31,14 @@ import { reactToPost } from './lib/reactionService'
 import { loadDeletedNoteIds, addDeletedNoteId } from './lib/deletedNotes'
 import { getSavedGeo5 } from './lib/lastLocation'
 import { isBreznStorageConsentGranted } from './lib/storage'
-import { resolveThreadRoot } from './lib/eventResolver'
+import { resolveEventById, resolveThreadRoot } from './lib/eventResolver'
+import {
+  hasNoteDeepLinkMarker,
+  parseNoteDeepLink,
+  stripNoteDeepLinkFromHref,
+} from './lib/noteDeepLink'
+import { NOSTR_KINDS } from './lib/breznNostr'
+import { isNip52CalendarKind } from './lib/nip52'
 
 export default function App() {
   const { t } = useTranslation()
@@ -49,6 +56,10 @@ export default function App() {
   const [deletedNoteIds, setDeletedNoteIds] = useState<Set<string>>(
     () => new Set(loadDeletedNoteIds()),
   )
+  const blockedPubkeysRef = useRef(moderation.blockedPubkeys)
+  const deletedNoteIdsRef = useRef(deletedNoteIds)
+  const tRef = useRef(t)
+  const showToastRef = useRef(showToast)
   const [threadReplyNoteIds, setThreadReplyNoteIds] = useState<string[]>([])
   const [profileNoteIds, setProfileNoteIds] = useState<string[]>([])
 
@@ -169,16 +180,90 @@ export default function App() {
 
   const handleOpenThread = async (
     evt: Event,
-    options?: { retainProfileWhenOpeningThread?: boolean },
-  ) => {
-    if (moderation.blockedPubkeys.includes(evt.pubkey)) return
-    const root = await resolveThreadRoot(client, evt)
-    if (moderation.blockedPubkeys.includes(root.pubkey)) return
+    options?: { retainProfileWhenOpeningThread?: boolean; relayHints?: string[] },
+  ): Promise<boolean> => {
+    if (blockedPubkeysRef.current.includes(evt.pubkey)) return false
+    const root = await resolveThreadRoot(client, evt, { relayHints: options?.relayHints })
+    if (blockedPubkeysRef.current.includes(root.pubkey)) return false
     appState.openSheet('thread', {
       threadRoot: root,
       retainProfileWhenOpeningThread: options?.retainProfileWhenOpeningThread,
     })
+    return true
   }
+  const handleOpenThreadRef = useRef(handleOpenThread)
+
+  useLayoutEffect(() => {
+    blockedPubkeysRef.current = moderation.blockedPubkeys
+    deletedNoteIdsRef.current = deletedNoteIds
+    tRef.current = t
+    showToastRef.current = showToast
+    handleOpenThreadRef.current = handleOpenThread
+  })
+
+  useEffect(() => {
+    const basePath = import.meta.env.BASE_URL
+    let cancelled = false
+
+    const clearDeepLink = () => {
+      const next = stripNoteDeepLinkFromHref(window.location.href, basePath)
+      if (next !== window.location.href) window.history.replaceState(null, '', next)
+    }
+
+    const openFromLocation = () => {
+      const href = window.location.href
+      if (!hasNoteDeepLinkMarker(href, basePath)) return
+
+      const target = parseNoteDeepLink(href, basePath)
+      if (!target) {
+        clearDeepLink()
+        showToastRef.current(tRef.current('app.deepLinkInvalid'), 'error')
+        return
+      }
+
+      void (async () => {
+        const evt = await resolveEventById(client, target.eventId, { relayHints: target.relays })
+        if (cancelled) return
+        if (!evt) {
+          showToastRef.current(tRef.current('app.deepLinkNotFound'), 'error')
+          return
+        }
+        clearDeepLink()
+        if (evt.kind !== NOSTR_KINDS.note && !isNip52CalendarKind(evt.kind)) {
+          showToastRef.current(tRef.current('app.deepLinkNotFound'), 'error')
+          return
+        }
+        const blocked = blockedPubkeysRef.current
+        const deleted = deletedNoteIdsRef.current
+        if (
+          blocked.includes(evt.pubkey) ||
+          deleted.has(evt.id) ||
+          deleted.has(evt.id.toLowerCase())
+        ) {
+          showToastRef.current(
+            blocked.includes(evt.pubkey)
+              ? tRef.current('app.deepLinkBlocked')
+              : tRef.current('app.deepLinkNotFound'),
+            'error',
+          )
+          return
+        }
+        const opened = await handleOpenThreadRef.current(evt, { relayHints: target.relays })
+        if (!cancelled && !opened) {
+          showToastRef.current(tRef.current('app.deepLinkBlocked'), 'error')
+        }
+      })()
+    }
+
+    openFromLocation()
+    window.addEventListener('hashchange', openFromLocation)
+    return () => {
+      cancelled = true
+      window.removeEventListener('hashchange', openFromLocation)
+    }
+    // Landing URL and later hash changes; query links reload the document.
+    // Live block/delete/toast values are read from refs.
+  }, [client])
 
   const handleBlockUser = async (pubkey: string) => {
     const next = [...moderation.blockedPubkeys, pubkey]

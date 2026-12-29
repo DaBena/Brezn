@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - senest sete indlæg (skrivebeskyttet).",
-    "locationTitle": "Placering til lokalt feed",
-    "locationBody": "Appen har brug for dit omtrentlige område for at vise lokale indlæg. Du kan ændre det senere (klik på kortet eller kortere geohash). Brezn bruger en offentlig geohash-celle (~5 km), ikke rå GPS-koordinater. Cellen er stadig varige stedsdata. Brezn er ikke beregnet til børn eller unge under 16 år; offentlige indlæg med sted er ikke til mindreårige. Verdenskortet kan indlæse grove kortfliser, før du samtykker - det afslører ikke en præcis position.",
-    "privacyStorage": "Når du vælger placering, slås lokal lagring på denne enhed også til (indstillinger, privat nøgle). Indbyggede relays og mediehost er kun bootstrapping, ikke en anbefaling. Der er ingen analysesporer fra udgiveren. Browseren forbinder alligevel til relays og, hvis du åbner kort eller uploader, til andre værter. Detaljer:",
+    "locationTitle": "Indlæg i nærheden",
+    "locationBody": "Brezn viser, hvad der sker i nærheden, og deler et område på cirka 5 × 5 km, ikke et GPS-punkt.",
+    "privacyStorage": "Indstillinger og nøgle bliver på denne enhed. Relays, medier og kort kan se din IP. Mere:",
     "privacyLink": "Privatliv",
-    "privacyDisclaimer": "Appen henter indhold fra tredjeparter (Nostr-relays, mediehosts, kortfliser). De operatører kan modtage og logge forbindelsesdata som din IP-adresse. Udgiveren styrer ikke deres indhold eller opbevaringstid.",
-    "privacyConfirm": "Ved at fortsætte bekræfter du, at du har læst denne meddelelse, at du er mindst 16 år (eller den digitale samtykkealder, der gælder der, hvor du bor), og at du accepterer.",
+    "privacyConfirm": "At tillade placering betyder, at du har læst dette og er mindst 16 år.",
     "allowLocation": "Tillad placering",
     "errorTitle": "Fejl",
     "tryAgain": "Prøv igen",
@@ -89,11 +88,11 @@
     "changePassword": "Skift adgangskode",
     "disablePassword": "Deaktivér adgangskode",
     "currentPassword": "Nuværende adgangskode",
-    "newPassword": "Ny adgangskode (min. 8 tegn)",
+    "newPassword": "Ny adgangskode (min. 12 tegn)",
     "confirmPassword": "Bekræft adgangskode",
     "passwordSave": "Gem",
     "passwordWorking": "Arbejder…",
-    "passwordTooShort": "Adgangskoden skal have mindst 8 tegn.",
+    "passwordTooShort": "Adgangskoden skal have mindst 12 tegn.",
     "passwordMismatch": "Adgangskoderne stemmer ikke overens.",
     "passwordEnabled": "Adgangskodebeskyttelse er aktiveret.",
     "passwordChanged": "Adgangskoden er opdateret.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Udgivelse mislykkedes.",
     "offlineComments": "Offline - kommentarer kan kun læses.",
-    "offlineDelete": "Offline - sletningshændelsen kan ikke sendes."
+    "offlineDelete": "Offline - sletningshændelsen kan ikke sendes.",
+    "deepLinkInvalid": "Dette link peger ikke på en note.",
+    "deepLinkNotFound": "Denne note blev ikke fundet på dine relays.",
+    "deepLinkBlocked": "Denne note er fra en blokeret bruger."
   },
   "thread": {
     "reportReason": "Årsag til rapportering (valgfrit)",

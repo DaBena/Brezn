@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - utoljára látott bejegyzések (csak olvasható).",
-    "locationTitle": "Hely a helyi hírfolyamhoz",
-    "locationBody": "Az alkalmazásnak a hozzávetőleges környéked kell a helyi bejegyzésekhez. Később módosíthatod (kattintás a térképen vagy rövidebb geohash). A Brezn nyilvános geohash-cellát használ (~5 km), nem nyers GPS-koordinátákat. A cella így is tartós helyadat. A Brezn nem 16 év alatti gyerekeknek és fiataloknak szól; a nyilvános, hellyel címkézett bejegyzések nem kiskorúaknak valók. A világtérkép a hozzájárulás előtt durva csempéket tölthet be - ez nem árul el pontos helyet.",
-    "privacyStorage": "A hely választása a helyi tárolást is bekapcsolja ezen az eszközön (beállítások, privát kulcs). A beépített relayek és a média-kiszolgáló csak bootstrapping, nem ajánlás. A kiadónak nincs analitikai követője. A böngésző így is csatlakozik a relayekhez, térkép vagy feltöltés esetén más kiszolgálókhoz is. Részletek:",
+    "locationTitle": "Bejegyzések a közelből",
+    "locationBody": "A Brezn megmutatja, mi történik a közeledben, és egy körülbelül 5 × 5 km-es területet oszt meg, nem GPS-pontot.",
+    "privacyStorage": "A beállítások és a kulcs ezen az eszközön maradnak. A relayek, a média és a térképek láthatják az IP-címedet. Bővebben:",
     "privacyLink": "Adatvédelem",
-    "privacyDisclaimer": "Az alkalmazás harmadik felektől tölt be tartalmat (Nostr-relayek, médiakiszolgálók, térképcsempék). Ezek az üzemeltetők kapcsolódási adatokat, például az IP-címedet fogadhatják és naplózhatják. A kiadó nem irányítja a tartalmukat vagy a megőrzés idejét.",
-    "privacyConfirm": "A folytatással megerősíted, hogy elolvastad ezt a tájékoztatót, hogy legalább 16 éves vagy (vagy a lakóhelyeden érvényes digitális hozzájárulási kor), és hogy elfogadod.",
+    "privacyConfirm": "A hely engedélyezése azt jelenti, hogy elolvastad ezt, és legalább 16 éves vagy.",
     "allowLocation": "Hely engedélyezése",
     "errorTitle": "Hiba",
     "tryAgain": "Újra",
@@ -89,11 +88,11 @@
     "changePassword": "Jelszó módosítása",
     "disablePassword": "Jelszó kikapcsolása",
     "currentPassword": "Jelenlegi jelszó",
-    "newPassword": "Új jelszó (min. 8 karakter)",
+    "newPassword": "Új jelszó (min. 12 karakter)",
     "confirmPassword": "Jelszó megerősítése",
     "passwordSave": "Mentés",
     "passwordWorking": "Folyamatban…",
-    "passwordTooShort": "A jelszónak legalább 8 karakteresnek kell lennie.",
+    "passwordTooShort": "A jelszónak legalább 12 karakteresnek kell lennie.",
     "passwordMismatch": "A jelszavak nem egyeznek.",
     "passwordEnabled": "A jelszavas védelem bekapcsolva.",
     "passwordChanged": "A jelszó frissítve.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "A közzététel nem sikerült.",
     "offlineComments": "Offline - a hozzászólások csak olvashatók.",
-    "offlineDelete": "Offline - a törlési esemény nem küldhető el."
+    "offlineDelete": "Offline - a törlési esemény nem küldhető el.",
+    "deepLinkInvalid": "Ez a link nem egy jegyzetre mutat.",
+    "deepLinkNotFound": "Ez a jegyzet nem található a relayeiden.",
+    "deepLinkBlocked": "Ez a jegyzet egy tiltott felhasználótól származik."
   },
   "thread": {
     "reportReason": "A bejelentés oka (nem kötelező)",

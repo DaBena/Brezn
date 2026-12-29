@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - showing last seen posts (read-only).",
-    "locationTitle": "Location for local feed",
-    "locationBody": "This app needs your approximate area to show local posts. You can change it later (map click or shorter geohash). Brezn uses a public geohash cell (~5 km), not raw GPS coordinates. That cell is still lasting location data. Brezn is not intended for children or teens under 16; public location-tagged posts are not for minors. The world map may load coarse tiles before you consent - that does not reveal a fine-grained location.",
-    "privacyStorage": "Choosing a location also enables local storage on this device (settings, private key). Built-in relays and the media host are bootstrapping only, not a recommendation. There is no publisher analytics tracker. Your browser still connects to relays and, if you open maps or upload, to other hosts. Details:",
+    "locationTitle": "Posts from around you",
+    "locationBody": "Brezn shows what is happening nearby. It shares an area of about 5 × 5 km, not a GPS pin.",
+    "privacyStorage": "Settings and your key stay on this device. Relays, media hosts, and maps can see your IP. More:",
     "privacyLink": "Privacy",
-    "privacyDisclaimer": "The app loads content from third parties (Nostr relays, media hosts, map tiles). Those operators may receive and log connection data such as your IP. The publisher does not control their content or retention.",
-    "privacyConfirm": "By continuing you confirm that you have read this notice, that you are at least 16 (or the applicable digital-consent age where you live), and that you accept.",
+    "privacyConfirm": "Allowing location means you have read this and are at least 16.",
     "allowLocation": "Allow location",
     "errorTitle": "Error",
     "tryAgain": "Try again",
@@ -89,11 +88,11 @@
     "changePassword": "Change password",
     "disablePassword": "Disable password",
     "currentPassword": "Current password",
-    "newPassword": "New password (min. 8 characters)",
+    "newPassword": "New password (min. 12 characters)",
     "confirmPassword": "Confirm password",
     "passwordSave": "Save",
     "passwordWorking": "Working…",
-    "passwordTooShort": "Password must be at least 8 characters.",
+    "passwordTooShort": "Password must be at least 12 characters.",
     "passwordMismatch": "Passwords do not match.",
     "passwordEnabled": "Password protection enabled.",
     "passwordChanged": "Password updated.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publish failed.",
     "offlineComments": "Offline - Comments are read-only.",
-    "offlineDelete": "Offline - Deletion event cannot be sent."
+    "offlineDelete": "Offline - Deletion event cannot be sent.",
+    "deepLinkInvalid": "This link does not point to a note.",
+    "deepLinkNotFound": "This note was not found on your relays.",
+    "deepLinkBlocked": "This note is from a blocked user."
   },
   "thread": {
     "reportReason": "Reason for reporting (optional)",

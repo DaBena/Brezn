@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Çevrimdışı - son görülen gönderiler (salt okunur).",
-    "locationTitle": "Yerel akış için konum",
-    "locationBody": "Yerel gönderiler için yaklaşık konumunuz gerekir. Sonra değiştirebilirsiniz (haritaya tıklama veya daha kısa geohash). Brezn ham GPS koordinatları değil, herkese açık bir geohash hücresi (~5 km) kullanır. Bu hücre yine de kalıcı konum verisidir. Brezn 16 yaş altı için değildir; konum etiketli herkese açık gönderiler reşit olmayanlar için değildir. Dünya haritası onaydan önce kaba döşemeler yükleyebilir - ince konum vermez.",
-    "privacyStorage": "Konum seçmek bu cihazda yerel depolamayı da açar (ayarlar, özel anahtar). Yerleşik relay’ler ve medya sunucusu yalnızca önyüklemedir, öneri değildir. Yayıncı analiz izleyicisi yoktur. Tarayıcınız yine relay’lere ve harita/yükleme varsa diğer sunuculara bağlanır. Ayrıntılar:",
+    "locationTitle": "Yakınındaki gönderiler",
+    "locationBody": "Brezn yakında olanları gösterir ve GPS noktası değil, yaklaşık 5 × 5 km’lik bir alanı paylaşır.",
+    "privacyStorage": "Ayarlar ve anahtar bu cihazda kalır. Relay’ler, medya ve haritalar IP’nizi görebilir. Daha fazla:",
     "privacyLink": "Gizlilik",
-    "privacyDisclaimer": "Uygulama üçüncü taraflardan içerik yükler (Nostr relay’leri, medya sunucuları, harita döşemeleri). Bu işletmeciler IP gibi bağlantı verilerini alıp kaydedebilir. Yayıncı onların içeriğini veya saklamasını kontrol etmez.",
-    "privacyConfirm": "Devam ederek bu bildirimi okuduğunuzu, en az 16 yaşında olduğunuzu (veya yaşadığınız yerdeki geçerli dijital rıza yaşını) ve kabul ettiğinizi onaylarsınız.",
+    "privacyConfirm": "Konuma izin vermek, bunu okuduğunuz ve en az 16 yaşında olduğunuz anlamına gelir.",
     "allowLocation": "Konuma izin ver",
     "errorTitle": "Hata",
     "tryAgain": "Yeniden dene",
@@ -89,11 +88,11 @@
     "changePassword": "Parolayı değiştir",
     "disablePassword": "Parolayı kapat",
     "currentPassword": "Geçerli parola",
-    "newPassword": "Yeni parola (en az 8 karakter)",
+    "newPassword": "Yeni parola (en az 12 karakter)",
     "confirmPassword": "Parolayı doğrula",
     "passwordSave": "Kaydet",
     "passwordWorking": "Çalışıyor…",
-    "passwordTooShort": "Parola en az 8 karakter olmalı.",
+    "passwordTooShort": "Parola en az 12 karakter olmalı.",
     "passwordMismatch": "Parolalar eşleşmiyor.",
     "passwordEnabled": "Parola koruması açıldı.",
     "passwordChanged": "Parola güncellendi.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Yayınlama başarısız.",
     "offlineComments": "Çevrimdışı - yorumlar salt okunur.",
-    "offlineDelete": "Çevrimdışı - silme olayı gönderilemez."
+    "offlineDelete": "Çevrimdışı - silme olayı gönderilemez.",
+    "deepLinkInvalid": "Bu bağlantı bir nota işaret etmiyor.",
+    "deepLinkNotFound": "Bu not relaylerinde bulunamadı.",
+    "deepLinkBlocked": "Bu not engellenmiş bir kullanıcıdan."
   },
   "thread": {
     "reportReason": "Şikayet nedeni (isteğe bağlı)",

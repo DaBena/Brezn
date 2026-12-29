@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - ultimele postări văzute (doar citire).",
-    "locationTitle": "Locație pentru fluxul local",
-    "locationBody": "Aplicația are nevoie de zona ta aproximativă ca să arate postările locale. O poți schimba mai târziu (clic pe hartă sau geohash mai scurt). Brezn folosește o celulă geohash publică (~5 km), nu coordonate GPS brute. Celula rămâne totuși o dată de locație durabilă. Brezn nu este destinat copiilor sau adolescenților sub 16 ani; postările publice cu locație nu sunt pentru minori. Harta lumii poate încărca dale grosiere înainte de consimțământ - asta nu dezvăluie o poziție precisă.",
-    "privacyStorage": "Alegerea unei locații activează și stocarea locală pe acest dispozitiv (setări, cheie privată). Relay-urile incluse și gazda media sunt doar la pornire, nu o recomandare. Nu există un tracker de analiză al editorului. Browserul se conectează totuși la relay-uri și, dacă deschizi hărți sau încarci fișiere, la alte gazde. Detalii:",
+    "locationTitle": "Postări din apropiere",
+    "locationBody": "Brezn arată ce se întâmplă în apropiere și împarte o zonă de aproximativ 5 × 5 km, nu un punct GPS.",
+    "privacyStorage": "Setările și cheia rămân pe acest dispozitiv. Relay-urile, media și hărțile îți pot vedea IP-ul. Mai mult:",
     "privacyLink": "Confidențialitate",
-    "privacyDisclaimer": "Aplicația încarcă conținut de la terți (relay-uri Nostr, gazde media, dale de hartă). Acei operatori pot primi și înregistra date de conexiune, cum ar fi IP-ul tău. Editorul nu controlează conținutul sau durata lor de păstrare.",
-    "privacyConfirm": "Continuând, confirmi că ai citit această informare, că ai cel puțin 16 ani (sau vârsta de consimțământ digital aplicabilă acolo unde locuiești) și că accepți.",
+    "privacyConfirm": "Permițând locația, confirmi că ai citit asta și că ai cel puțin 16 ani.",
     "allowLocation": "Permite locația",
     "errorTitle": "Eroare",
     "tryAgain": "Încearcă din nou",
@@ -89,11 +88,11 @@
     "changePassword": "Schimbă parola",
     "disablePassword": "Dezactivează parola",
     "currentPassword": "Parola actuală",
-    "newPassword": "Parolă nouă (min. 8 caractere)",
+    "newPassword": "Parolă nouă (min. 12 caractere)",
     "confirmPassword": "Confirmă parola",
     "passwordSave": "Salvează",
     "passwordWorking": "Se lucrează…",
-    "passwordTooShort": "Parola trebuie să aibă cel puțin 8 caractere.",
+    "passwordTooShort": "Parola trebuie să aibă cel puțin 12 caractere.",
     "passwordMismatch": "Parolele nu coincid.",
     "passwordEnabled": "Protecția cu parolă este activată.",
     "passwordChanged": "Parola a fost actualizată.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publicarea a eșuat.",
     "offlineComments": "Offline - comentariile sunt doar pentru citire.",
-    "offlineDelete": "Offline - evenimentul de ștergere nu poate fi trimis."
+    "offlineDelete": "Offline - evenimentul de ștergere nu poate fi trimis.",
+    "deepLinkInvalid": "Acest link nu indică o notă.",
+    "deepLinkNotFound": "Această notă nu a fost găsită pe relay-urile tale.",
+    "deepLinkBlocked": "Această notă aparține unui utilizator blocat."
   },
   "thread": {
     "reportReason": "Motivul raportării (opțional)",

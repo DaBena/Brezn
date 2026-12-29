@@ -2,9 +2,8 @@
 
 > **Try the [live browser demo](https://dabena.github.io/Brezn/)**
 
-Brezn is a Nostr client that shows posts from your **local** area.
-Your position is reduced to a five-character geohash (roughly 5 x 5 km cells, depending on latitude). On geotagged root posts Brezn publishes that coarse cell as public `g` tags (full cell plus shorter prefixes), not raw GPS coordinates. Replies get no `g` tags; they remain public notes, just without location tags. The cell is still public and lasting, so treat it as location data. More detail: [PRIVACY.md](PRIVACY.md) / [DATENSCHUTZ.md](DATENSCHUTZ.md).
-Set how wide the feed looks by adjusting geohash query length (shorter = larger area). Lengths 1-5 query that cell and its eight neighbors; length 0 is a global geotagged feed over all one-character `#g` prefixes.
+Brezn is a neighborhood channel for Nostr: nearby posts, open to everyone, with no company in the middle.
+Your location is a rough area of about 5 × 5 km, not a GPS pin. Set the range from next door to the whole world.
 Like CB radio for the internet: free, equal, and decentralized.
 
 ## Installation
@@ -34,12 +33,13 @@ Your identity consists of a key pair (npub/nsec) and is not bound to a server or
 
 ## What does Brezn do?
 
-Brezn is a client for the existing Nostr protocol with a focus on local, location-based feeds using geohash tags and **not** its own social network.
-With the same keys and relays you can see the same content on other Nostr clients.
+Brezn is a Nostr client for local, location-based feeds. Root posts carry public geohash tags; replies stay ordinary notes without location tags. With the same keys and relays you can see the same content on other Nostr clients.
 
-Before media upload, Brezn tries **best effort** to strip identifying metadata from images and videos. Images are re-encoded in [`compressImage`](src/lib/mediaUpload.ts); MP4/MOV containers are cleaned in [`stripMp4Metadata.ts`](src/lib/stripMp4Metadata.ts). Composer uploads run that path from [`ComposerSheet.tsx`](src/components/ComposerSheet.tsx). Until you change it in Settings, uploads go to a built-in default NIP-96 host.
+A five-character geohash names a cell of roughly 5 × 5 km, depending on latitude. Shorter query length means a wider feed; length 0 is a global geotagged feed.
 
-Relays and media hosts you connect to receive an IP address. Built-in default relays and the default media host are bootstrapping only (easier first run), not a recommendation - change them in Settings. If you want relays not to receive your home IP, open Brezn in [Tor Browser](https://www.torproject.org/download/) and read on in section 8: **[PRIVACY.md](PRIVACY.md#8-tor-browser)** (English) / **[DATENSCHUTZ.md](DATENSCHUTZ.md#8-tor-browser)** (Deutsch).
+Before media upload, Brezn re-encodes images in [`compressImage`](src/lib/mediaUpload.ts) and cleans MP4/MOV containers in [`stripMp4Metadata.ts`](src/lib/stripMp4Metadata.ts) to drop identifying metadata where the format allows it. Composer uploads run that path from [`ComposerSheet.tsx`](src/components/ComposerSheet.tsx). Until you change it in Settings, uploads go to a built-in default NIP-96 host.
+
+Relays and media hosts see the connecting IP address. Built-in default relays and the default media host are bootstrapping only (easier first run), not a recommendation; change them in Settings. Details on location tags, IP, and Tor: [PRIVACY.md](PRIVACY.md) / [DATENSCHUTZ.md](DATENSCHUTZ.md).
 
 ## Tech Stack
 

@@ -11,6 +11,7 @@ export function ComposeButton({ onClick }: ComposeButtonProps) {
     <button
       type="button"
       onClick={onClick}
+      data-testid="compose-open"
       aria-label={t('composeBtn.aria')}
       className={cn(
         'pointer-events-auto fixed left-1/2 z-50 -translate-x-1/2',

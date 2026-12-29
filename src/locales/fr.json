@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Hors ligne - dernières publications vues (lecture seule).",
-    "locationTitle": "Position pour le fil local",
-    "locationBody": "L’application a besoin de votre zone approximative pour les publications locales. Vous pourrez la modifier plus tard (clic sur la carte ou geohash plus court). Brezn utilise une cellule geohash publique (~5 km), pas de coordonnées GPS brutes. Cette cellule reste une donnée de localisation durable. Brezn ne s’adresse pas aux moins de 16 ans ; les publications publiques géotaguées ne sont pas pour les mineurs. La carte monde peut charger des tuiles grossières avant le consentement - sans révéler une position fine.",
-    "privacyStorage": "Choisir un lieu active aussi le stockage local sur cet appareil (réglages, clé privée). Les relais et l’hôte média intégrés ne servent qu’au démarrage, ce n’est pas une recommandation. Pas de traceur d’analyse côté éditeur. Votre navigateur se connecte quand même aux relais et, si vous ouvrez des cartes ou envoyez des fichiers, à d’autres hôtes. Détails:",
+    "locationTitle": "Publications près de chez vous",
+    "locationBody": "Brezn montre ce qui se passe à proximité et partage une zone d’environ 5 × 5 km, pas un point GPS.",
+    "privacyStorage": "Réglages et clé restent sur cet appareil. Les relais, les médias et les cartes peuvent voir votre IP. En savoir plus :",
     "privacyLink": "Confidentialité",
-    "privacyDisclaimer": "L’application charge du contenu tiers (relais Nostr, hôtes médias, tuiles cartographiques). Ces opérateurs peuvent recevoir et journaliser des données de connexion comme votre IP. L’éditeur ne contrôle ni leur contenu ni leur conservation.",
-    "privacyConfirm": "En continuant, vous confirmez avoir lu cet avis, avoir au moins 16 ans (ou l’âge de consentement numérique applicable là où vous vivez) et l’accepter.",
+    "privacyConfirm": "Autoriser la position veut dire que vous avez lu ceci et que vous avez au moins 16 ans.",
     "allowLocation": "Autoriser la position",
     "errorTitle": "Erreur",
     "tryAgain": "Réessayer",
@@ -89,11 +88,11 @@
     "changePassword": "Changer le mot de passe",
     "disablePassword": "Désactiver le mot de passe",
     "currentPassword": "Mot de passe actuel",
-    "newPassword": "Nouveau mot de passe (min. 8 caractères)",
+    "newPassword": "Nouveau mot de passe (min. 12 caractères)",
     "confirmPassword": "Confirmer le mot de passe",
     "passwordSave": "Enregistrer",
     "passwordWorking": "Patientez…",
-    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
     "passwordMismatch": "Les mots de passe ne correspondent pas.",
     "passwordEnabled": "Protection par mot de passe activée.",
     "passwordChanged": "Mot de passe mis à jour.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Échec de la publication.",
     "offlineComments": "Hors ligne - commentaires en lecture seule.",
-    "offlineDelete": "Hors ligne - impossible d’envoyer l’événement de suppression."
+    "offlineDelete": "Hors ligne - impossible d’envoyer l’événement de suppression.",
+    "deepLinkInvalid": "Ce lien ne pointe pas vers une note.",
+    "deepLinkNotFound": "Cette note est introuvable sur tes relais.",
+    "deepLinkBlocked": "Cette note vient d’un utilisateur bloqué."
   },
   "thread": {
     "reportReason": "Motif du signalement (facultatif)",

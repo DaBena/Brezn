@@ -12,9 +12,13 @@ function firstStringUrlInObject(x: unknown): string | null {
   if (typeof x === 'string') {
     const trimmed = x.trim()
     if (!trimmed) return null
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return isAllowedUploadResultUrl(trimmed) ? trimmed : null
+    }
     // Sometimes APIs return a string containing a URL (e.g. "ok: https://...").
-    const urls = extractUrls(trimmed).map((u) => u.url)
+    const urls = extractUrls(trimmed)
+      .map((u) => u.url)
+      .filter(isAllowedUploadResultUrl)
     return urls[0] ?? null
   }
   if (Array.isArray(x)) {
@@ -84,6 +88,18 @@ function nowSec(): number {
 function isLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
   return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+}
+
+/** Upload results become public post URLs. https, or http only on loopback. */
+function isAllowedUploadResultUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    const protocol = parsed.protocol.toLowerCase()
+    if (protocol === 'https:') return true
+    return protocol === 'http:' && isLoopbackHost(parsed.hostname)
+  } catch {
+    return false
+  }
 }
 
 function normalizeHttpUrl(input: string): URL {

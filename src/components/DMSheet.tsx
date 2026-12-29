@@ -7,6 +7,7 @@ import { GET_CONVERSATIONS_UI_TIMEOUT_MS } from '../lib/constants'
 import { contentMatchesMutedTerms } from '../lib/moderation'
 import type { BreznNostrClient, DecryptedDM } from '../lib/nostrClient'
 import { NOSTR_KINDS } from '../lib/breznNostr'
+import { nip56ReportTags } from '../lib/nip56'
 import { shortNpub } from '../lib/nostrUtils'
 import { PostContent } from './PostContent'
 import { Sheet } from './Sheet'
@@ -247,7 +248,7 @@ export function DMSheet(props: {
         await client.publish({
           kind: NOSTR_KINDS.report,
           content: reportReason.trim(),
-          tags: [['p', peer]],
+          tags: nip56ReportTags(peer),
         })
       }
       await onBlockUser(peer)

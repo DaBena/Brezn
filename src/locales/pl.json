@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - wyświetlane ostatnio widziane posty (tylko do odczytu).",
-    "locationTitle": "Lokalizacja dla lokalnego feedu",
-    "locationBody": "Aplikacja potrzebuje przybliżonego obszaru, by pokazać lokalne posty. Możesz to później zmienić (kliknięcie mapy lub krótszy geohash). Brezn używa publicznej komórki geohash (~5 km), nie surowych współrzędnych GPS. Ta komórka to nadal trwałe dane lokalizacji. Brezn nie jest przeznaczony dla osób poniżej 16 lat; publiczne posty z lokalizacją nie są dla nieletnich. Mapa świata może wczytać grube kafelki przed zgodą - bez ujawniania dokładnej lokalizacji.",
-    "privacyStorage": "Wybór lokalizacji włącza też lokalną pamięć na tym urządzeniu (ustawienia, klucz prywatny). Wbudowane przekaźniki i host mediów to tylko bootstrap, nie rekomendacja. Brak trackera analitycznego wydawcy. Przeglądarka i tak łączy się z relayami oraz - przy mapach lub uploadzie - z innymi hostami. Szczegóły:",
+    "locationTitle": "Posty z okolicy",
+    "locationBody": "Brezn pokazuje, co dzieje się w pobliżu, i udostępnia obszar około 5 × 5 km, nie punkt GPS.",
+    "privacyStorage": "Ustawienia i klucz zostają na tym urządzeniu. Relaye, media i mapy mogą zobaczyć twoje IP. Więcej:",
     "privacyLink": "Prywatność",
-    "privacyDisclaimer": "Aplikacja ładuje treści od stron trzecich (relay’e Nostr, hosty mediów, kafelki map). Operatorzy mogą otrzymywać i rejestrować dane połączenia, np. IP. Wydawca nie kontroluje ich treści ani retencji.",
-    "privacyConfirm": "Kontynuując potwierdzasz, że przeczytałeś/aś ten komunikat, masz co najmniej 16 lat (lub obowiązujący wiek zgody cyfrowej w miejscu zamieszkania) i akceptujesz.",
+    "privacyConfirm": "Zezwolenie na lokalizację oznacza, że to przeczytałeś/aś i masz co najmniej 16 lat.",
     "allowLocation": "Zezwól na lokalizację",
     "errorTitle": "Błąd",
     "tryAgain": "Spróbuj ponownie",
@@ -89,11 +88,11 @@
     "changePassword": "Zmień hasło",
     "disablePassword": "Wyłącz hasło",
     "currentPassword": "Obecne hasło",
-    "newPassword": "Nowe hasło (min. 8 znaków)",
+    "newPassword": "Nowe hasło (min. 12 znaków)",
     "confirmPassword": "Potwierdź hasło",
     "passwordSave": "Zapisz",
     "passwordWorking": "Pracuję…",
-    "passwordTooShort": "Hasło musi mieć co najmniej 8 znaków.",
+    "passwordTooShort": "Hasło musi mieć co najmniej 12 znaków.",
     "passwordMismatch": "Hasła nie są zgodne.",
     "passwordEnabled": "Ochrona hasłem włączona.",
     "passwordChanged": "Hasło zaktualizowane.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publikacja nieudana.",
     "offlineComments": "Offline - komentarze tylko do odczytu.",
-    "offlineDelete": "Offline - nie można wysłać zdarzenia usunięcia."
+    "offlineDelete": "Offline - nie można wysłać zdarzenia usunięcia.",
+    "deepLinkInvalid": "Ten link nie wskazuje na notatkę.",
+    "deepLinkNotFound": "Nie znaleziono tej notatki na twoich relayach.",
+    "deepLinkBlocked": "Ta notatka pochodzi od zablokowanego użytkownika."
   },
   "thread": {
     "reportReason": "Powód zgłoszenia (opcjonalnie)",

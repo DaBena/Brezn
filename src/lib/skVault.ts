@@ -94,8 +94,8 @@ export async function deriveAesKeyFromPassword(
 
 export async function wrapSkWithPassword(skHex: string, password: string): Promise<string> {
   if (!isLegacyPlainSkHex(skHex)) throw new Error('Expected 64-char hex secret key')
-  if (!password || password.length < 8) {
-    throw new Error('Password must be at least 8 characters')
+  if (!password || password.length < 12) {
+    throw new Error('Password must be at least 12 characters')
   }
 
   const salt = randomAesKeyBytes().slice(0, 16)

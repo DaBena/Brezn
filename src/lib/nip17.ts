@@ -207,6 +207,9 @@ export function unwrapGiftWrap(wrap: Event, recipientSecretKey: string | Uint8Ar
   if (typeof wrap.content !== 'string' || !wrap.content) {
     throw new Error('gift wrap content is missing')
   }
+  if (!verifyEvent(wrap)) {
+    throw new Error('gift wrap signature is invalid')
+  }
 
   const sk =
     typeof recipientSecretKey === 'string' ? hexToBytes(recipientSecretKey) : recipientSecretKey

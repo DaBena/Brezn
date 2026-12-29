@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - viimeksi nähdyt julkaisut (vain luku).",
-    "locationTitle": "Sijainti paikalliseen syötteeseen",
-    "locationBody": "Sovellus tarvitsee summittaisen alueesi näyttääkseen paikalliset julkaisut. Voit vaihtaa sen myöhemmin (klikkaus kartalla tai lyhyempi geohash). Brezn käyttää julkista geohash-solua (~5 km), ei raakoja GPS-koordinaatteja. Solu on silti pysyvää sijaintitietoa. Brezn ei ole tarkoitettu alle 16-vuotiaille lapsille tai nuorille; julkiset sijaintijulkaisut eivät ole alaikäisille. Maailmankartta voi ladata karkeita ruutuja ennen suostumusta - se ei paljasta tarkkaa sijaintia.",
-    "privacyStorage": "Sijainnin valinta ottaa käyttöön myös paikallisen tallennuksen tällä laitteella (asetukset, yksityinen avain). Sisäänrakennetut relayt ja mediaisäntä ovat vain bootstrappingia, eivät suositus. Julkaisijalla ei ole analytiikkaseurantaa. Selain yhdistää silti relayhin ja, jos avaat karttoja tai lähetät tiedostoja, muihin palvelimiin. Tiedot:",
+    "locationTitle": "Julkaisut läheltä",
+    "locationBody": "Brezn näyttää, mitä lähellä tapahtuu, ja jakaa noin 5 × 5 km alueen, ei GPS-pistettä.",
+    "privacyStorage": "Asetukset ja avain jäävät tälle laitteelle. Relayt, media ja kartat voivat nähdä IP-osoitteesi. Lisää:",
     "privacyLink": "Tietosuoja",
-    "privacyDisclaimer": "Sovellus lataa sisältöä kolmansilta osapuolilta (Nostr-relayt, mediaisännät, karttaruudut). Nuo ylläpitäjät voivat vastaanottaa ja kirjata yhteyden tietoja, kuten IP-osoitteesi. Julkaisija ei hallitse niiden sisältöä tai säilytysaikaa.",
-    "privacyConfirm": "Jatkamalla vahvistat, että olet lukenut tämän ilmoituksen, että olet vähintään 16-vuotias (tai asuinpaikallasi sovellettavan digitaalisen suostumusiän mukainen) ja että hyväksyt.",
+    "privacyConfirm": "Sijainnin salliminen tarkoittaa, että olet lukenut tämän ja olet vähintään 16-vuotias.",
     "allowLocation": "Salli sijainti",
     "errorTitle": "Virhe",
     "tryAgain": "Yritä uudelleen",
@@ -89,11 +88,11 @@
     "changePassword": "Vaihda salasana",
     "disablePassword": "Poista salasana käytöstä",
     "currentPassword": "Nykyinen salasana",
-    "newPassword": "Uusi salasana (vähintään 8 merkkiä)",
+    "newPassword": "Uusi salasana (vähintään 12 merkkiä)",
     "confirmPassword": "Vahvista salasana",
     "passwordSave": "Tallenna",
     "passwordWorking": "Työstetään…",
-    "passwordTooShort": "Salasanassa on oltava vähintään 8 merkkiä.",
+    "passwordTooShort": "Salasanassa on oltava vähintään 12 merkkiä.",
     "passwordMismatch": "Salasanat eivät täsmää.",
     "passwordEnabled": "Salasanasuojaus on käytössä.",
     "passwordChanged": "Salasana päivitetty.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Julkaisu epäonnistui.",
     "offlineComments": "Offline - kommentteja voi vain lukea.",
-    "offlineDelete": "Offline - poistotapahtumaa ei voi lähettää."
+    "offlineDelete": "Offline - poistotapahtumaa ei voi lähettää.",
+    "deepLinkInvalid": "Tämä linkki ei osoita muistiinpanoon.",
+    "deepLinkNotFound": "Tätä muistiinpanoa ei löytynyt releiltäsi.",
+    "deepLinkBlocked": "Tämä muistiinpano on estetyltä käyttäjältä."
   },
   "thread": {
     "reportReason": "Ilmoituksen syy (valinnainen)",

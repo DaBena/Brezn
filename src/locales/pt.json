@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - a mostrar as últimas publicações vistas (só leitura).",
-    "locationTitle": "Localização para o feed local",
-    "locationBody": "A app precisa da sua área aproximada para publicações locais. Pode alterar depois (clique no mapa ou geohash mais curto). A Brezn usa uma célula geohash pública (~5 km), não coordenadas GPS brutas. Essa célula continua a ser dado de localização duradouro. A Brezn não se destina a menores de 16 anos; publicações públicas com localização não são para menores. O mapa-múndi pode carregar mosaicos grosseiros antes do consentimento - sem revelar uma localização fina.",
-    "privacyStorage": "Escolher uma localização também ativa o armazenamento local neste dispositivo (definições, chave privada). Os relays e o anfitrião de média incluídos são só arranque, não uma recomendação. Sem rastreador de analítica do editor. O browser liga-se na mesma a relays e, se abrir mapas ou enviar ficheiros, a outros hosts. Detalhes:",
+    "locationTitle": "Publicações da sua zona",
+    "locationBody": "A Brezn mostra o que se passa por perto e partilha uma área de cerca de 5 × 5 km, não um ponto GPS.",
+    "privacyStorage": "Definições e chave ficam neste dispositivo. Relays, média e mapas podem ver o seu IP. Mais:",
     "privacyLink": "Privacidade",
-    "privacyDisclaimer": "A app carrega conteúdo de terceiros (relays Nostr, hosts de media, tiles de mapa). Esses operadores podem receber e registar dados de ligação como o IP. O editor não controla o conteúdo nem a retenção deles.",
-    "privacyConfirm": "Ao continuar confirma que leu este aviso, que tem pelo menos 16 anos (ou a idade de consentimento digital aplicável onde vive) e que aceita.",
+    "privacyConfirm": "Permitir a localização significa que leu isto e tem pelo menos 16 anos.",
     "allowLocation": "Permitir localização",
     "errorTitle": "Erro",
     "tryAgain": "Tentar",
@@ -89,11 +88,11 @@
     "changePassword": "Alterar palavra-passe",
     "disablePassword": "Desativar palavra-passe",
     "currentPassword": "Palavra-passe atual",
-    "newPassword": "Nova palavra-passe (mín. 8 caracteres)",
+    "newPassword": "Nova palavra-passe (mín. 12 caracteres)",
     "confirmPassword": "Confirmar palavra-passe",
     "passwordSave": "Guardar",
     "passwordWorking": "A processar…",
-    "passwordTooShort": "A palavra-passe deve ter pelo menos 8 caracteres.",
+    "passwordTooShort": "A palavra-passe deve ter pelo menos 12 caracteres.",
     "passwordMismatch": "As palavras-passe não coincidem.",
     "passwordEnabled": "Proteção por palavra-passe ativada.",
     "passwordChanged": "Palavra-passe atualizada.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Falha na publicação.",
     "offlineComments": "Offline - comentários só leitura.",
-    "offlineDelete": "Offline - não é possível enviar o evento de eliminação."
+    "offlineDelete": "Offline - não é possível enviar o evento de eliminação.",
+    "deepLinkInvalid": "Esta ligação não aponta para uma nota.",
+    "deepLinkNotFound": "Esta nota não foi encontrada nos teus relays.",
+    "deepLinkBlocked": "Esta nota é de um utilizador bloqueado."
   },
   "thread": {
     "reportReason": "Motivo da denúncia (opcional)",

@@ -2,7 +2,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Brezn",
-  "description": "Nostr PWA: posts by location. Geohash reduces your position to a ~5 km cell. Connect locally.",
+  "description": "Nostr PWA for local feeds. Posts by a rough area of about 5 × 5 km, tagged with geohash cells.",
   "url": "https://dabena.github.io/Brezn/",
   "applicationCategory": "SocialNetworkingApplication",
   "operatingSystem": "Web, Android, iOS (PWA)"

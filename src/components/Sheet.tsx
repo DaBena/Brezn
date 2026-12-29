@@ -384,6 +384,7 @@ export function Sheet(props: {
                   <button
                     ref={closeButtonRef}
                     onClick={onClose}
+                    data-testid="sheet-close"
                     aria-label={i18n.t('common.close')}
                     className="shrink-0 rounded-xl bg-brezn-button p-2 text-brezn-text hover:opacity-80 focus:outline-none"
                   >
@@ -407,6 +408,7 @@ export function Sheet(props: {
                 <button
                   ref={closeButtonRef}
                   onClick={onClose}
+                  data-testid="sheet-close"
                   aria-label={i18n.t('common.close')}
                   className="ml-auto shrink-0 rounded-xl bg-brezn-button p-2 text-brezn-text hover:opacity-80 focus:outline-none"
                 >

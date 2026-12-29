@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import {
+  collectImetaMediaUrls,
   extractLinks,
   extractUrls,
   isLikelyImageUrl,
   isLikelyVideoUrl,
+  isSafeUrl,
   profilePictureImageSrc,
   sanitizeProfilePictureUrl,
   uniqueUrls,
@@ -114,5 +116,38 @@ describe('isLikelyVideoUrl', () => {
     )
     expect(isLikelyVideoUrl('https://bsky.app/profile/someone/post/abc')).toBe(false)
     expect(isLikelyVideoUrl('not-a-url')).toBe(false)
+  })
+})
+
+describe('isSafeUrl', () => {
+  test('allows https and Nostr identifiers', () => {
+    expect(isSafeUrl('https://example.com/a')).toBe(true)
+    expect(isSafeUrl('http://example.com/a')).toBe(false)
+    expect(
+      isSafeUrl('nostr:npub1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'),
+    ).toBe(true)
+  })
+
+  test('rejects javascript, data, and empty values', () => {
+    expect(isSafeUrl('javascript:alert(1)')).toBe(false)
+    expect(isSafeUrl('data:text/html,hi')).toBe(false)
+    expect(isSafeUrl('')).toBe(false)
+    expect(isSafeUrl('not a url')).toBe(false)
+  })
+})
+
+describe('collectImetaMediaUrls', () => {
+  test('collects https image and video urls from imeta tags', () => {
+    expect(
+      collectImetaMediaUrls([
+        ['imeta', 'url https://cdn.example/a', 'm image/jpeg'],
+        ['imeta', 'url https://cdn.example/b', 'm video/mp4'],
+        ['imeta', 'url http://cdn.example/c', 'm image/png'],
+        ['imeta', 'url https://cdn.example/play.m3u8', 'm video/mp4'],
+      ]),
+    ).toEqual({
+      imageUrls: ['https://cdn.example/a'],
+      videoUrls: ['https://cdn.example/b'],
+    })
   })
 })

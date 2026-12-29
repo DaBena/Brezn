@@ -325,6 +325,7 @@ export function GeohashMap(props: {
   return (
     <div
       ref={mapContainerRef}
+      data-testid="geohash-map"
       className={`${className ?? 'h-full w-full'}${onCellSelect ? ' cursor-pointer' : ''}`}
     />
   )

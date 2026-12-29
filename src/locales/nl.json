@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - laatst geziene posts (alleen lezen).",
-    "locationTitle": "Locatie voor lokale feed",
-    "locationBody": "De app heeft je geschatte omgeving nodig voor lokale posts. Je kunt dit later wijzigen (klik op de kaart of kortere geohash). Brezn gebruikt een openbare geohash-cel (~5 km), geen ruwe GPS-coördinaten. Die cel is nog steeds blijvende locatiegegevens. Brezn is niet bedoeld voor kinderen of jongeren onder 16; openbare locatieposts zijn niet voor minderjarigen. De wereldkaart kan vóór toestemming grove tegels laden - zonder fijne locatie prijs te geven.",
-    "privacyStorage": "Een locatie kiezen schakelt ook lokale opslag op dit apparaat in (instellingen, privésleutel). Ingebouwde relays en de mediahost zijn alleen bootstrap, geen aanbeveling. Er is geen analysetracker van de uitgever. Je browser verbindt toch met relays en, bij kaarten of uploads, met andere hosts. Details:",
+    "locationTitle": "Posts uit je buurt",
+    "locationBody": "Brezn laat zien wat er in de buurt gebeurt en deelt een gebied van ongeveer 5 × 5 km, geen GPS-punt.",
+    "privacyStorage": "Instellingen en je sleutel blijven op dit apparaat. Relays, media en kaarten kunnen je IP zien. Meer:",
     "privacyLink": "Privacy",
-    "privacyDisclaimer": "De app laadt inhoud van derden (Nostr-relays, mediahosts, kaarttegels). Die operators kunnen verbindingsgegevens zoals je IP ontvangen en vastleggen. De uitgever beheert hun inhoud of bewaartermijn niet.",
-    "privacyConfirm": "Door verder te gaan bevestig je dat je deze kennisgeving hebt gelezen, dat je minstens 16 bent (of de geldende digitale toestemmingsleeftijd waar je woont) en dat je akkoord gaat.",
+    "privacyConfirm": "Locatie toestaan betekent dat je dit hebt gelezen en minstens 16 bent.",
     "allowLocation": "Locatie toestaan",
     "errorTitle": "Fout",
     "tryAgain": "Opnieuw",
@@ -89,11 +88,11 @@
     "changePassword": "Wachtwoord wijzigen",
     "disablePassword": "Wachtwoord uitschakelen",
     "currentPassword": "Huidig wachtwoord",
-    "newPassword": "Nieuw wachtwoord (min. 8 tekens)",
+    "newPassword": "Nieuw wachtwoord (min. 12 tekens)",
     "confirmPassword": "Wachtwoord bevestigen",
     "passwordSave": "Opslaan",
     "passwordWorking": "Bezig…",
-    "passwordTooShort": "Het wachtwoord moet minstens 8 tekens hebben.",
+    "passwordTooShort": "Het wachtwoord moet minstens 12 tekens hebben.",
     "passwordMismatch": "De wachtwoorden komen niet overeen.",
     "passwordEnabled": "Wachtwoordbeveiliging ingeschakeld.",
     "passwordChanged": "Wachtwoord bijgewerkt.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publiceren mislukt.",
     "offlineComments": "Offline - reacties zijn alleen-lezen.",
-    "offlineDelete": "Offline - verwijdering kan niet worden verzonden."
+    "offlineDelete": "Offline - verwijdering kan niet worden verzonden.",
+    "deepLinkInvalid": "Deze link wijst niet naar een notitie.",
+    "deepLinkNotFound": "Deze notitie is niet gevonden op je relays.",
+    "deepLinkBlocked": "Deze notitie is van een geblokkeerde gebruiker."
   },
   "thread": {
     "reportReason": "Reden voor rapportering (optioneel)",

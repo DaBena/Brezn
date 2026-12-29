@@ -1,9 +1,14 @@
-import { NDKEvent } from '@nostr-dev-kit/ndk'
+import NDK, { NDKEvent } from '@nostr-dev-kit/ndk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BREZN_APP_STATE_LS_KEY } from './constants'
 import { setSavedGeo5 } from './lastLocation'
 import { grantBreznIndexedDbWrites } from './storage'
-import { createNostrClient, DEFAULT_RELAYS, parseRelayUrlOrThrow } from './nostrClient'
+import {
+  createNostrClient,
+  DEFAULT_RELAYS,
+  NDK_SIGNATURE_VALIDATION,
+  parseRelayUrlOrThrow,
+} from './nostrClient'
 
 describe('nostrClient NDK / Vitest', () => {
   beforeEach(() => {
@@ -16,6 +21,21 @@ describe('nostrClient NDK / Vitest', () => {
     expect(process.env.VITEST).toBe('true')
     const client = createNostrClient()
     expect(client.getRelays().length).toBeGreaterThan(0)
+  })
+
+  it('treats relays as ready in Vitest because live sockets stay closed', async () => {
+    const client = createNostrClient()
+    await expect(client.whenRelaysReady(10)).resolves.toBe(true)
+  })
+
+  it('pins NDK signature verification to every event', () => {
+    expect(NDK_SIGNATURE_VALIDATION).toEqual({
+      initialValidationRatio: 1,
+      lowestValidationRatio: 1,
+    })
+    const ndk = new NDK({ ...NDK_SIGNATURE_VALIDATION })
+    expect(ndk.initialValidationRatio).toBe(1)
+    expect(ndk.lowestValidationRatio).toBe(1)
   })
 })
 
@@ -227,6 +247,12 @@ describe('parseRelayUrlOrThrow', () => {
     expect(parseRelayUrlOrThrow('  wss://x.example/ws ')).toBe('wss://x.example/ws')
   })
 
+  it('strips credentials from relay URLs', () => {
+    expect(parseRelayUrlOrThrow('wss://user:secret@relay.example.com/path')).toBe(
+      'wss://relay.example.com/path',
+    )
+  })
+
   it('throws with Failed to add relay prefix on invalid URL', () => {
     expect(() => parseRelayUrlOrThrow('rtzrtz')).toThrow(/Failed to add relay:/)
   })
@@ -390,8 +416,8 @@ describe('nostrClient NIP-56 report events', () => {
         kind: 1984,
         content: reportReason,
         tags: [
-          ['p', targetPubkey],
-          ['e', targetEventId],
+          ['p', targetPubkey, 'other'],
+          ['e', targetEventId, 'other'],
         ],
       }),
     ).resolves.toMatch(/^[a-f0-9]{64}$/i)
@@ -408,8 +434,8 @@ describe('nostrClient NIP-56 report events', () => {
       kind: 1984,
       content: reportReason, // Report reason in content field
       tags: [
-        ['p', targetPubkey], // Referenced profile
-        ['e', targetEventId], // Referenced event
+        ['p', targetPubkey, 'other'], // Referenced profile + NIP-56 report type
+        ['e', targetEventId, 'other'], // Referenced event + NIP-56 report type
       ],
     }
 

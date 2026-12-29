@@ -280,11 +280,10 @@ export function isSafeUrl(url: string): boolean {
     return true
   }
 
-  // Only allow http and https protocols
+  // Only allow https links in the UI. http stays visible as plain text.
   try {
     const parsed = new URL(trimmed)
-    const protocol = parsed.protocol.toLowerCase()
-    return protocol === 'http:' || protocol === 'https:'
+    return parsed.protocol.toLowerCase() === 'https:'
   } catch {
     // Invalid URL format
     return false

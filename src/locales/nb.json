@@ -9,12 +9,11 @@
   },
   "feed": {
     "offlineBanner": "Offline - sist viste innlegg (bare lesing).",
-    "locationTitle": "Posisjon for lokal feed",
-    "locationBody": "Appen trenger det omtrentlige området ditt for å vise lokale innlegg. Du kan endre det senere (klikk på kartet eller kortere geohash). Brezn bruker en offentlig geohash-celle (~5 km), ikke rå GPS-koordinater. Cellen er likevel varige stedsdata. Brezn er ikke ment for barn eller ungdom under 16 år; offentlige innlegg med stedsmerking er ikke for mindreårige. Verdenskartet kan laste grove kartfliser før du samtykker - det avslører ikke en nøyaktig posisjon.",
-    "privacyStorage": "Når du velger posisjon, slås også lokal lagring på denne enheten på (innstillinger, privatnøkkel). Innebygde relays og medievert er bare bootstrapping, ikke en anbefaling. Det finnes ingen analysetracker fra utgiveren. Nettleseren kobler likevel til relays og, hvis du åpner kart eller laster opp, til andre verter. Detaljer:",
+    "locationTitle": "Innlegg i nærheten",
+    "locationBody": "Brezn viser hva som skjer i nærheten og deler et område på omtrent 5 × 5 km, ikke et GPS-punkt.",
+    "privacyStorage": "Innstillinger og nøkkel blir på denne enheten. Relays, medier og kart kan se IP-adressen din. Mer:",
     "privacyLink": "Personvern",
-    "privacyDisclaimer": "Appen laster innhold fra tredjeparter (Nostr-relays, medieverter, kartfliser). De operatørene kan motta og logge tilkoblingsdata som IP-adressen din. Utgiveren styrer ikke innholdet eller lagringstiden deres.",
-    "privacyConfirm": "Ved å fortsette bekrefter du at du har lest dette varselet, at du er minst 16 år (eller den digitale samtykkealderen som gjelder der du bor), og at du godtar.",
+    "privacyConfirm": "Å tillate posisjon betyr at du har lest dette og er minst 16 år.",
     "allowLocation": "Tillat posisjon",
     "errorTitle": "Feil",
     "tryAgain": "Prøv igjen",
@@ -89,11 +88,11 @@
     "changePassword": "Endre passord",
     "disablePassword": "Deaktiver passord",
     "currentPassword": "Nåværende passord",
-    "newPassword": "Nytt passord (min. 8 tegn)",
+    "newPassword": "Nytt passord (min. 12 tegn)",
     "confirmPassword": "Bekreft passord",
     "passwordSave": "Lagre",
     "passwordWorking": "Arbeider…",
-    "passwordTooShort": "Passordet må ha minst 8 tegn.",
+    "passwordTooShort": "Passordet må ha minst 12 tegn.",
     "passwordMismatch": "Passordene samsvarer ikke.",
     "passwordEnabled": "Passordbeskyttelse er aktivert.",
     "passwordChanged": "Passordet er oppdatert.",
@@ -251,7 +250,10 @@
   "app": {
     "publishFailed": "Publisering mislyktes.",
     "offlineComments": "Offline - kommentarer kan bare leses.",
-    "offlineDelete": "Offline - slettehendelsen kan ikke sendes."
+    "offlineDelete": "Offline - slettehendelsen kan ikke sendes.",
+    "deepLinkInvalid": "Denne lenken peker ikke på et notat.",
+    "deepLinkNotFound": "Dette notatet ble ikke funnet på relayene dine.",
+    "deepLinkBlocked": "Dette notatet er fra en blokkert bruker."
   },
   "thread": {
     "reportReason": "Grunn for rapportering (valgfritt)",
