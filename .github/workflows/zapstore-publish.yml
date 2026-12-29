@@ -19,15 +19,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Install Zapstore CLI
+      - name: Install zsp
         run: |
-          curl -sL https://cdn.zapstore.dev/6e2c7cf6da53c3f1a78b523a6aacd6316dce3d74ace6f859c2676729ee439990 -o zapstore
-          echo '6e2c7cf6da53c3f1a78b523a6aacd6316dce3d74ace6f859c2676729ee439990  zapstore' | shasum -a 256 -c
-          chmod +x zapstore
-          ./zapstore --version || true
+          curl -fsSL -o zsp https://github.com/zapstore/zsp/releases/download/v2.2.0/zsp-2.2.0-linux-amd64
+          echo 'b5bb71a9a8e13d4ca1e6936ecdcc8a5ac67d3527eb209c8f396df6f8bbac7bb8  zsp' | shasum -a 256 -c
+          chmod +x zsp
+          ./zsp -v
 
       - name: Publish to Zapstore
         env:
           SIGN_WITH: ${{ secrets.NOSTR_NSEC }}
-        run: ./zapstore publish --no-overwrite-release --indexer-mode
-        continue-on-error: true
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$SIGN_WITH" ]; then
+            echo "NOSTR_NSEC secret is empty"
+            exit 1
+          fi
+          ./zsp publish -q
