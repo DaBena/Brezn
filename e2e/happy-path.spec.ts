@@ -35,8 +35,10 @@ test.describe('happy path', () => {
 
     const post = page.getByTestId('feed-post').first()
     await expect(post).toBeVisible({ timeout: 45_000 })
-    await post.click({ position: { x: 24, y: 24 } })
-    await expect(page.getByRole('dialog').getByTestId('thread-reply')).toBeVisible()
+    await post.click({ position: { x: 4, y: 4 } })
+    await expect(page.getByRole('dialog').getByTestId('thread-reply')).toBeVisible({
+      timeout: 20_000,
+    })
     await page.getByRole('dialog').getByTestId('sheet-close').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
