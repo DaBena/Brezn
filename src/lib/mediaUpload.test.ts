@@ -130,6 +130,23 @@ describe('probeMediaUploadEndpoint', () => {
     expect(r.apiUrl).toBe('https://upload.example/direct')
   })
 
+  test('accepts a NIP-96 api_url on a subdomain of the configured host', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        expect(url).toBe('https://nostrcheck.me/.well-known/nostr/nip96.json')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ api_url: 'https://cdn.nostrcheck.me' }),
+        }
+      }),
+    )
+    const r = await probeMediaUploadEndpoint('https://nostrcheck.me')
+    expect(r.ok).toBe(true)
+    expect(r.apiUrl).toBe('https://cdn.nostrcheck.me/')
+  })
+
   test('rejects a NIP-96 api_url on another origin', async () => {
     vi.stubGlobal(
       'fetch',
@@ -137,6 +154,20 @@ describe('probeMediaUploadEndpoint', () => {
         ok: true,
         status: 200,
         json: async () => ({ api_url: 'https://evil.example/api' }),
+      })),
+    )
+    const r = await probeMediaUploadEndpoint('https://upload.example')
+    expect(r.ok).toBe(false)
+    expect(r.error).toMatch(/same server/)
+  })
+
+  test('rejects a lookalike host that only shares a suffix', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ api_url: 'https://notupload.example/api' }),
       })),
     )
     const r = await probeMediaUploadEndpoint('https://upload.example')

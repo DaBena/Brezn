@@ -123,15 +123,42 @@ export function toNip96WellKnownUrl(serverBase: string): string {
   return `${u.origin}/.well-known/nostr/nip96.json`
 }
 
-/** Discovery may only send the file to the server the user configured. */
-function sameOriginApiUrl(apiUrl: unknown, origin: string): string {
+function hostnameWithoutTrailingDot(hostname: string): string {
+  return hostname.toLowerCase().replace(/\.$/, '')
+}
+
+function isIpHostname(hostname: string): boolean {
+  const host = hostnameWithoutTrailingDot(hostname).replace(/^\[|\]$/g, '')
+  if (host.includes(':')) return true
+  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
+}
+
+/** Configured host, or a subdomain of it. Blocks discovery redirects to unrelated origins. */
+function isAllowedDiscoveryApiHost(apiHost: string, configuredHost: string): boolean {
+  const api = hostnameWithoutTrailingDot(apiHost)
+  const configured = hostnameWithoutTrailingDot(configuredHost)
+  if (!api || !configured) return false
+  if (api === configured) return true
+  if (isLoopbackHost(api) || isLoopbackHost(configured)) return false
+  if (isIpHostname(api) || isIpHostname(configured)) return false
+  return api.endsWith(`.${configured}`)
+}
+
+/** Discovery may send the file to the configured host or a subdomain such as a CDN. */
+function allowedDiscoveryApiUrl(apiUrl: unknown, origin: string): string {
   const raw = typeof apiUrl === 'string' ? apiUrl.trim() : ''
   if (!raw || !/^https?:\/\//i.test(raw)) throw new Error('NIP-96 discovery returned no api_url.')
   const api = normalizeHttpUrl(raw)
-  if (api.origin !== origin) {
-    throw new Error('NIP-96 api_url must use the same server as the configured upload host.')
+  const configured = new URL(origin)
+  if (api.origin === configured.origin) return api.toString()
+  if (
+    api.protocol === configured.protocol &&
+    api.port === configured.port &&
+    isAllowedDiscoveryApiHost(api.hostname, configured.hostname)
+  ) {
+    return api.toString()
   }
-  return api.toString()
+  throw new Error('NIP-96 api_url must use the same server as the configured upload host.')
 }
 
 export async function discoverNip96(
@@ -151,7 +178,7 @@ export async function discoverNip96(
   }
 
   const data = payload as Nip96Discovery
-  const apiUrl = sameOriginApiUrl(data.api_url, origin)
+  const apiUrl = allowedDiscoveryApiUrl(data.api_url, origin)
 
   const plans = data.plans && typeof data.plans === 'object' ? Object.values(data.plans) : []
   const requiresNip98 = plans.some((p) => Boolean(p?.is_nip98_required))
@@ -205,7 +232,7 @@ async function resolveUploadEndpoint(
       throw new Error(`NIP-96 discovery failed (${res.status}).`)
     }
     const data = payload as Nip96Discovery
-    const apiUrl = sameOriginApiUrl(data.api_url, u.origin)
+    const apiUrl = allowedDiscoveryApiUrl(data.api_url, u.origin)
     const plans = data.plans && typeof data.plans === 'object' ? Object.values(data.plans) : []
     const requiresNip98 = plans.some((p) => Boolean(p?.is_nip98_required))
     return { url: apiUrl, requiresNip98 }
