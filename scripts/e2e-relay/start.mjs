@@ -59,6 +59,7 @@ function waitForTcp(port, timeoutMs) {
 
 function waitForNip11(timeoutMs) {
   const deadline = Date.now() + timeoutMs
+  const ca = fs.readFileSync(path.join(runtimeDir, 'cert.pem'))
   return new Promise((resolve, reject) => {
     const tryOnce = () => {
       const req = https.get(
@@ -67,7 +68,7 @@ function waitForNip11(timeoutMs) {
           port: RELAY_WSS_PORT,
           path: '/',
           headers: { Accept: 'application/nostr+json' },
-          rejectUnauthorized: false,
+          ca,
         },
         (res) => {
           const chunks = []
