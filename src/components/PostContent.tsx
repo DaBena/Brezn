@@ -179,7 +179,6 @@ export const PostContent = memo(function PostContent(props: {
   tags?: string[][]
   interactive?: boolean
   compact?: boolean
-  reactionButton?: React.ReactNode
   linkMedia?: boolean
   mediaStacked?: boolean
   client?: BreznNostrClient
@@ -191,7 +190,6 @@ export const PostContent = memo(function PostContent(props: {
     tags,
     interactive,
     compact = false,
-    reactionButton,
     linkMedia = false,
     mediaStacked = false,
     client,
@@ -389,11 +387,6 @@ export const PostContent = memo(function PostContent(props: {
           </div>
         )
       })()}
-
-      {/* Compact row: reactions */}
-      {compact && reactionButton ? (
-        <div className="mt-1.5 flex items-center justify-end">{reactionButton}</div>
-      ) : null}
     </div>
   )
 })

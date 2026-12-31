@@ -107,6 +107,20 @@ describe('resolveEventById timeout cache', () => {
     vi.useRealTimers()
   })
 
+  test('does not cache a miss after relays close without a successful EOSE', async () => {
+    const eventId = '2'.repeat(64)
+    const subscribe = vi.fn((_, opts) => {
+      opts.oneose?.()
+      opts.onclose?.(['wss://relay.example: connection failed'])
+      return () => {}
+    })
+    const client = { subscribe } as unknown as BreznNostrClient
+
+    expect(await resolveEventById(client, eventId)).toBeNull()
+    expect(await resolveEventById(client, eventId)).toBeNull()
+    expect(subscribe).toHaveBeenCalledTimes(2)
+  })
+
   test('does not cache a timeout miss', async () => {
     vi.useFakeTimers()
     const eventId = '1'.repeat(64)

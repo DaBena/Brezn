@@ -7,11 +7,13 @@ import { GET_CONVERSATIONS_UI_TIMEOUT_MS } from '../lib/constants'
 import { contentMatchesMutedTerms } from '../lib/moderation'
 import type { BreznNostrClient, DecryptedDM } from '../lib/nostrClient'
 import { NOSTR_KINDS } from '../lib/breznNostr'
-import { nip56ReportTags } from '../lib/nip56'
+import { publishReportAndBlock } from '../lib/blockUser'
 import { shortNpub } from '../lib/nostrUtils'
 import { PostContent } from './PostContent'
 import { Sheet } from './Sheet'
 import { useToast } from './ToastContext'
+import { BlockReportForm } from './BlockReportForm'
+import { BlockUserButton } from './BlockUserButton'
 
 function sortDms(list: DecryptedDM[]): DecryptedDM[] {
   return [...list].sort((a, b) => a.event.created_at - b.event.created_at)
@@ -31,6 +33,19 @@ function mergeIncomingDm(prev: DecryptedDM[], msg: DecryptedDM, fromMe: boolean)
     )
   }
   return sortDms([...next, msg])
+}
+
+function mergeHistoryIntoMessages(prev: DecryptedDM[], history: DecryptedDM[]): DecryptedDM[] {
+  const byId = new Map<string, DecryptedDM>()
+  for (const m of history) byId.set(m.event.id, m)
+  for (const m of prev) {
+    if (m.event.id.startsWith('temp-')) {
+      const echoed = history.some((h) => h.isFromMe && h.decryptedContent === m.decryptedContent)
+      if (echoed) continue
+    }
+    if (!byId.has(m.event.id)) byId.set(m.event.id, m)
+  }
+  return sortDms([...byId.values()])
 }
 
 export function DMSheet(props: {
@@ -63,11 +78,10 @@ export function DMSheet(props: {
   const [messageText, setMessageText] = useState('')
   const [sending, setSending] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const [blockState, setBlockState] = useState<'idle' | 'blocking'>('idle')
   const [showReportField, setShowReportField] = useState(false)
   const [reportReason, setReportReason] = useState('')
-  const reportTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const optimisticCleanupRef = useRef<number | null>(null)
 
   const myPubkey = client.getPublicIdentity().pubkey
   const peer = otherPubkey.trim().toLowerCase()
@@ -79,15 +93,10 @@ export function DMSheet(props: {
   }, [open, isBlocked, onClose])
 
   useEffect(() => {
-    if (showReportField && reportTextareaRef.current) {
-      reportTextareaRef.current.focus()
-    }
-  }, [showReportField])
-
-  useEffect(() => {
     if (!open) return
 
     let alive = true
+    const abort = new AbortController()
     const me = myPubkey.trim().toLowerCase()
 
     setLoading(true)
@@ -117,17 +126,18 @@ export function DMSheet(props: {
 
     void client
       .getDMsWith(peer, {
+        signal: abort.signal,
         onProgress: (msgs) => {
           if (!alive) return
           clearUiTimeout()
-          setMessages(msgs)
+          setMessages((prev) => mergeHistoryIntoMessages(prev, msgs))
           setLoading(false)
         },
       })
       .then((msgs) => {
         if (!alive) return
         clearUiTimeout()
-        setMessages(msgs)
+        setMessages((prev) => mergeHistoryIntoMessages(prev, msgs))
         setLoading(false)
       })
       .catch((err) => {
@@ -174,8 +184,13 @@ export function DMSheet(props: {
 
     return () => {
       alive = false
+      abort.abort()
       clearUiTimeout()
       unsub()
+      if (optimisticCleanupRef.current != null) {
+        window.clearTimeout(optimisticCleanupRef.current)
+        optimisticCleanupRef.current = null
+      }
     }
   }, [open, peer, myPubkey, client, t, blockedPubkeys])
 
@@ -216,7 +231,9 @@ export function DMSheet(props: {
     try {
       await client.sendDM(peer, content)
       setMessageText('')
-      window.setTimeout(() => {
+      if (optimisticCleanupRef.current != null) window.clearTimeout(optimisticCleanupRef.current)
+      optimisticCleanupRef.current = window.setTimeout(() => {
+        optimisticCleanupRef.current = null
         setMessages((prev) => {
           const hasRealMessage = prev.some(
             (m) => m.event.id !== tempId && m.isFromMe && m.decryptedContent === content,
@@ -244,14 +261,12 @@ export function DMSheet(props: {
     }
     setBlockState('blocking')
     try {
-      if (reportReason.trim()) {
-        await client.publish({
-          kind: NOSTR_KINDS.report,
-          content: reportReason.trim(),
-          tags: nip56ReportTags(peer),
-        })
-      }
-      await onBlockUser(peer)
+      await publishReportAndBlock({
+        client,
+        pubkey: peer,
+        reason: reportReason,
+        onBlockUser,
+      })
       setBlockState('idle')
       setShowReportField(false)
       setReportReason('')
@@ -268,6 +283,7 @@ export function DMSheet(props: {
   return (
     <Sheet
       open={open}
+      ariaLabel={`${t('dm.titlePrefix')} ${peerNpubShort}`}
       titleElement={
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 pr-2">
           <div className="flex min-w-0 flex-1 items-baseline gap-1 truncate text-sm font-semibold">
@@ -287,31 +303,11 @@ export function DMSheet(props: {
             )}
           </div>
           {!isBlocked && !showReportField ? (
-            <button
-              type="button"
+            <BlockUserButton
               onClick={handleOpenBlockFlow}
               disabled={blockState === 'blocking'}
-              aria-label={t('thread.blockUserAria')}
-              title={t('thread.blockUserTitle')}
-              className={`shrink-0 flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="14"
-                height="14"
-                aria-hidden="true"
-                className="opacity-90"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-              </svg>
-              <span>{blockState === 'blocking' ? '…' : t('thread.block')}</span>
-            </button>
+              busy={blockState === 'blocking'}
+            />
           ) : null}
         </div>
       }
@@ -320,30 +316,20 @@ export function DMSheet(props: {
     >
       <div className="flex min-h-0 flex-1 flex-col">
         {showReportField && !isBlocked ? (
-          <div className="mb-3 shrink-0 space-y-2 rounded-lg border border-brezn-border bg-brezn-panel p-3">
-            <div className="text-xs font-semibold text-brezn-muted">
-              {t('thread.blockHeading', { label: shortNpub(nip19.npubEncode(otherPubkey), 8, 4) })}
-            </div>
-            <div className="text-xs text-brezn-text">{t('thread.reportHint')}</div>
-            <textarea
-              ref={reportTextareaRef}
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder={t('thread.reportReason')}
-              className="w-full min-h-[72px] resize-none border border-brezn-text p-2 text-base outline-none"
-              disabled={blockState === 'blocking' || isOffline}
-            />
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => void handleConfirmBlock()}
-                disabled={blockState === 'blocking' || isOffline}
-                className={`w-1/2 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
-              >
-                {blockState === 'blocking' ? t('thread.blocking') : t('thread.block')}
-              </button>
-            </div>
-          </div>
+          <BlockReportForm
+            pubkey={peer}
+            reason={reportReason}
+            onReasonChange={setReportReason}
+            onCancel={() => {
+              setShowReportField(false)
+              setReportReason('')
+            }}
+            onConfirm={() => void handleConfirmBlock()}
+            blocking={blockState === 'blocking'}
+            isOffline={isOffline}
+            framed
+            className="mb-3 shrink-0"
+          />
         ) : null}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {loading ? (
@@ -420,7 +406,6 @@ export function DMSheet(props: {
         <div className="shrink-0 border-t border-brezn-border bg-brezn-panel pt-3">
           <div className="flex gap-2">
             <textarea
-              ref={textareaRef}
               value={messageText}
               onChange={(e) => setMessageText(e.target.value)}
               onKeyDown={(e) => {

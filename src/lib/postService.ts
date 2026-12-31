@@ -3,6 +3,9 @@ import type { BreznNostrClient } from './nostrClient'
 import { NOSTR_KINDS } from './breznNostr'
 import { generateGeohashTags } from './geo'
 
+/** Stable publish error code; UI maps this to a localized message. */
+export const PUBLISH_LOCATION_MISSING = 'LOCATION_MISSING'
+
 function createGeoTags(geohash: string): [string, string][] {
   return generateGeohashTags(geohash).map((g) => ['g', g] as [string, string])
 }
@@ -18,7 +21,7 @@ export async function publishPost(
   publishGeohash?: string | null,
 ): Promise<void> {
   const geo = (publishGeohash ?? viewerGeo5)?.trim() || null
-  if (!geo) throw new Error('Location missing (reload feed).')
+  if (!geo) throw new Error(PUBLISH_LOCATION_MISSING)
 
   const geoTags = createGeoTags(geo)
 
@@ -45,7 +48,7 @@ export async function publishReply(
   ]
 
   // No `g` tags - replies stay public notes without location tags, so they are not geo-discoverable.
-  await client.publish({ kind: 1, content: trimmedContent, tags })
+  await client.publish({ kind: NOSTR_KINDS.note, content: trimmedContent, tags })
 }
 
 export async function deletePost(

@@ -125,7 +125,6 @@ export default defineConfig({
           }
           if (pkg === 'use-sync-external-store') return 'vendor-react'
           if (pkg === 'i18next' || pkg === 'react-i18next') return 'vendor-i18n'
-          if (pkg === '@nostr-dev-kit/ndk') return 'vendor-ndk'
           if (pkg === 'nostr-tools') return 'vendor-nostr-tools'
           if (pkg.startsWith('@noble/') || pkg.startsWith('@scure/')) return 'vendor-noble'
           if (pkg === 'dexie') return 'vendor-dexie'

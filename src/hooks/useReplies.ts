@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Event, Filter } from '../lib/nostrPrimitives'
 import type { BreznNostrClient } from '../lib/nostrClient'
 import { contentLooksLikeUnspacedBlob, contentMatchesMutedTerms } from '../lib/moderation'
+import { NOSTR_KINDS } from '../lib/breznNostr'
 
 /** `#e` values for a thread: root plus known replies so parent-only nested notes match. */
 export function threadReplyETagValues(rootId: string, knownReplyIds: readonly string[]): string[] {
@@ -50,7 +51,7 @@ export function useReplies(params: {
     const blockedSet = new Set(blockedPubkeys)
 
     const accept = (evt: Event): boolean => {
-      if (evt.kind !== 1) return false
+      if (evt.kind !== NOSTR_KINDS.note) return false
       if (evt.id === rootId) return false
       if (blockedSet.has(evt.pubkey)) return false
       if (contentLooksLikeUnspacedBlob(evt.content ?? '')) return false

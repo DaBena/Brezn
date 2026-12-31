@@ -14,14 +14,8 @@ export function useTheme(client: BreznNostrClient) {
     client.setTheme(newTheme)
   }
 
-  const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark'
-    setTheme(newTheme)
-  }
-
   return {
     theme,
     setTheme,
-    toggleTheme,
   }
 }

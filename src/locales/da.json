@@ -78,6 +78,7 @@
     "import": "Importér",
     "cancel": "Annuller",
     "importFailed": "Kunne ikke importere nsec",
+    "invalidNsec": "Dette er ikke en gyldig nsec.",
     "importReplaceConfirm": "Import erstatter identiteten på denne enhed. Fortsæt kun, hvis du har gemt det nuværende nsec.",
     "passwordTitle": "Adgangskodebeskyttelse",
     "passwordHint": "Valgfrit. Med adgangskode ligger din nsec i IndexedDB som AES-GCM-chiffertekst (PBKDF2-HMAC-SHA256, 600.000 runder). Adgangskoden og nøglen efter oplåsning ligger i hukommelsen. Brezn låser, når fanen forbliver i baggrunden i 15 minutter. Uden adgangskode ligger din nsec i IndexedDB som AES-GCM-chiffertekst, med en ikke-udtrækkelig wrap-nøgle i samme IndexedDB. Et skript på dette websted kan dekryptere den.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "ikke tilgængelig • {{error}}",
     "statusAria": "Relay-status: {{state}}",
     "duplicate": "Dette relay er allerede på listen.",
+    "invalidUrl": "Indtast en gyldig relay-URL.",
+    "needWss": "Brug en krypteret relay-URL, der starter med wss://.",
+    "emptyUrl": "Indtast en relay-URL.",
     "removeAskTitle": "Fjern relay {{url}}",
     "removeAskBody": "Vil du også oprette en ny identitet?",
     "removeAskLoss": "Dette erstatter nsec på denne enhed. Du mister adgangen til dine direkte beskeder og kan ikke længere udgive eller administrere indlæg som denne identitet. Indlæg, der allerede ligger på relays, bliver der under den gamle identitet.",
@@ -170,7 +174,13 @@
     "offline": "Offline - tjek internetforbindelsen.",
     "timeout": "Tidsgrænse - relays svarer ikke. Tjek relay-indstillingerne.",
     "loadError": "Fejl ved indlæsning af samtaler",
-    "empty": "Ingen samtaler endnu"
+    "empty": "Ingen samtaler endnu",
+    "startLabel": "Ny besked",
+    "startPlaceholder": "npub1…",
+    "start": "Åbn",
+    "invalidTarget": "Indtast en gyldig npub eller hex-pubkey.",
+    "cannotMessageSelf": "Du kan ikke sende en besked til dig selv.",
+    "blockedTarget": "Denne bruger er blokeret."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Overførsel mislykkedes.",
     "publishFailed": "Udgivelse mislykkedes.",
     "invalidGeohash": "Ugyldig geohash.",
+    "locationMissing": "Vælg en placering på kortet, før du udgiver.",
     "editGeohashAria": "Rediger geohash"
   },
   "feedArticle": {
-    "deleted": "Slettet - spredes til relays",
-    "deletedAria": "Slettet indlæg",
     "openPost": "Åbn indlæg",
     "sendReaction": "Send reaktion",
     "sendReactionCount": "Send reaktion ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blokering mislykkedes.",
     "offlineBlock": "Offline - kan ikke blokere brugeren.",
     "deleteFailed": "Sletningshændelsen mislykkedes.",
-    "publishFailedFallback": "Udgivelse mislykkedes."
+    "publishFailedFallback": "Udgivelse mislykkedes.",
+    "srTitle": "Indlæg",
+    "copyLink": "Kopiér link",
+    "linkCopied": "Link kopieret.",
+    "linkCopyFailed": "Linket kunne ikke kopieres.",
+    "cancel": "Annuller"
   },
   "search": {
     "people": "Personer",

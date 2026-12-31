@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buttonBase } from '../../lib/buttonStyles'
 import { lockIdentityVault, type BreznNostrClient } from '../../lib/nostrClient'
+import { nip19 } from '../../lib/nostrPrimitives'
 import { SK_PROTECTION_PASSWORD } from '../../lib/skVault'
 import { useToast } from '../ToastContext'
 
@@ -317,6 +318,17 @@ export function KeyManagement({ client }: KeyManagementProps) {
                   const trimmed = importNsec.trim()
                   if (!trimmed) {
                     showToast(t('keyMgmt.pleaseEnterNsec'), 'error')
+                    return
+                  }
+
+                  try {
+                    const decoded = nip19.decode(trimmed)
+                    if (decoded.type !== 'nsec') {
+                      showToast(t('keyMgmt.invalidNsec'), 'error')
+                      return
+                    }
+                  } catch {
+                    showToast(t('keyMgmt.invalidNsec'), 'error')
                     return
                   }
 

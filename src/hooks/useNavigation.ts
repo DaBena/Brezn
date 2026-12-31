@@ -5,20 +5,24 @@ export function useNavigation() {
   const lastScrollY = useRef(0)
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0
+    const apply = () => {
+      rafId = 0
       const currentScrollY = window.scrollY
-      if (currentScrollY < 10) {
-        setShowNav(true)
-      } else if (currentScrollY > lastScrollY.current) {
-        setShowNav(false)
-      } else {
-        setShowNav(true)
-      }
+      const next = currentScrollY < 10 ? true : currentScrollY > lastScrollY.current ? false : true
       lastScrollY.current = currentScrollY
+      setShowNav((prev) => (prev === next ? prev : next))
+    }
+    const handleScroll = () => {
+      if (rafId) return
+      rafId = window.requestAnimationFrame(apply)
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   return {

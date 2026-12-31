@@ -22,6 +22,7 @@ function basePathFromPlaywrightUrl(url: string): string | undefined {
 }
 
 const previewBasePath = process.env.BASE_PATH ?? basePathFromPlaywrightUrl(baseURL)
+const localRelay = process.env.BREZN_E2E_RELAY === '1'
 
 const webServerEnv = {
   ...process.env,
@@ -38,6 +39,7 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'on-first-retry',
+    ignoreHTTPSErrors: localRelay,
     ...devices['Desktop Chrome'],
   },
   webServer: {

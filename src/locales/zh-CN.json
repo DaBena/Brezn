@@ -78,6 +78,7 @@
     "import": "导入",
     "cancel": "取消",
     "importFailed": "无法导入 nsec",
+    "invalidNsec": "这不是有效的 nsec。",
     "importReplaceConfirm": "导入会替换此设备上的身份。仅在已保存当前 nsec 后再继续。",
     "passwordTitle": "密码保护",
     "passwordHint": "可选。设有密码时，你的 nsec 以 AES-GCM 密文放在 IndexedDB 中（PBKDF2-HMAC-SHA256，60万轮）。密码以及解锁后的密钥位于内存。标签页在后台停留 15 分钟后，Brezn 会锁定。未设密码时，nsec 以 AES-GCM 密文放在 IndexedDB 中，不可导出的包装密钥也在同一个 IndexedDB。本站脚本可以解密它。",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "不可达 • {{error}}",
     "statusAria": "中继状态：{{state}}",
     "duplicate": "该中继已在列表中。",
+    "invalidUrl": "请输入有效的中继 URL。",
+    "needWss": "请使用以 wss:// 开头的加密中继 URL。",
+    "emptyUrl": "请输入中继 URL。",
     "removeAskTitle": "移除中继 {{url}}",
     "removeAskBody": "是否也要生成新身份？",
     "removeKeepKeys": "否",
@@ -170,7 +174,13 @@
     "offline": "离线 - 请检查网络。",
     "timeout": "超时 - 中继无响应。",
     "loadError": "加载会话失败",
-    "empty": "暂无会话"
+    "empty": "暂无会话",
+    "startLabel": "新消息",
+    "startPlaceholder": "npub1…",
+    "start": "打开",
+    "invalidTarget": "请输入有效的 npub 或十六进制公钥。",
+    "cannotMessageSelf": "不能给自己发消息。",
+    "blockedTarget": "该用户已被屏蔽。"
   },
   "dm": {
     "titlePrefix": "私信：",
@@ -212,11 +222,10 @@
     "uploadFailed": "上传失败。",
     "publishFailed": "发布失败。",
     "invalidGeohash": "Geohash 无效。",
+    "locationMissing": "发布前请先在地图上选择位置。",
     "editGeohashAria": "编辑 geohash"
   },
   "feedArticle": {
-    "deleted": "已删除 - 同步到中继",
-    "deletedAria": "已删除的帖子",
     "openPost": "打开帖子",
     "sendReaction": "点赞",
     "sendReactionCount": "点赞 ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "屏蔽失败。",
     "offlineBlock": "离线 - 无法屏蔽用户。",
     "deleteFailed": "删除事件发送失败。",
-    "publishFailedFallback": "发布失败。"
+    "publishFailedFallback": "发布失败。",
+    "srTitle": "帖子",
+    "copyLink": "复制链接",
+    "linkCopied": "已复制链接。",
+    "linkCopyFailed": "无法复制链接。",
+    "cancel": "取消"
   },
   "profileSheet": {
     "openPictureAria": "打开头像",

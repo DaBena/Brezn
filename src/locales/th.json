@@ -78,6 +78,7 @@
     "import": "นำเข้า",
     "cancel": "ยกเลิก",
     "importFailed": "นำเข้า nsec ล้มเหลว",
+    "invalidNsec": "นี่ไม่ใช่ nsec ที่ถูกต้อง",
     "importReplaceConfirm": "การนำเข้าจะแทนที่ตัวตนบนอุปกรณ์นี้ ไปต่อเมื่อบันทึก nsec ปัจจุบันแล้วเท่านั้น",
     "passwordTitle": "การป้องกันด้วยรหัสผ่าน",
     "passwordHint": "ไม่บังคับ ถ้ามีรหัสผ่าน nsec ของคุณอยู่ใน IndexedDB เป็นข้อความรหัส AES-GCM (PBKDF2-HMAC-SHA256, 600,000 รอบ) รหัสผ่าน และคีย์หลังปลดล็อก อยู่ในหน่วยความจำ Brezn ล็อกเมื่อแท็บค้างอยู่เบื้องหลัง 15 นาที ถ้าไม่มีรหัสผ่าน nsec อยู่ใน IndexedDB เป็นข้อความรหัส AES-GCM พร้อมรหัสห่อที่ดึงออกไม่ได้ใน IndexedDB เดียวกัน สคริปต์บนไซต์นี้ถอดรหัสได้",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "เชื่อมต่อไม่ได้ • {{error}}",
     "statusAria": "สถานะรีเลย์: {{state}}",
     "duplicate": "รีเลย์นี้อยู่ในรายการแล้ว",
+    "invalidUrl": "กรอก URL รีเลย์ที่ถูกต้อง",
+    "needWss": "ใช้ URL รีเลย์แบบเข้ารหัสที่ขึ้นต้นด้วย wss://",
+    "emptyUrl": "กรอก URL รีเลย์",
     "removeAskTitle": "ลบรีเลย์ {{url}}",
     "removeAskBody": "ต้องการสร้างตัวตนใหม่ด้วยหรือไม่",
     "removeKeepKeys": "ไม่",
@@ -170,7 +174,13 @@
     "offline": "ออฟไลน์ - ตรวจการเชื่อมต่อ",
     "timeout": "หมดเวลา - รีเลย์ไม่ตอบ ตรวจการตั้งค่ารีเลย์",
     "loadError": "โหลดการสนทนาล้มเหลว",
-    "empty": "ยังไม่มีการสนทนา"
+    "empty": "ยังไม่มีการสนทนา",
+    "startLabel": "ข้อความใหม่",
+    "startPlaceholder": "npub1…",
+    "start": "เปิด",
+    "invalidTarget": "กรอก npub หรือ hex pubkey ที่ถูกต้อง",
+    "cannotMessageSelf": "คุณไม่สามารถส่งข้อความถึงตัวเองได้",
+    "blockedTarget": "ผู้ใช้นี้ถูกบล็อก"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "อัปโหลดล้มเหลว",
     "publishFailed": "เผยแพร่ล้มเหลว",
     "invalidGeohash": "Geohash ไม่ถูกต้อง",
+    "locationMissing": "เลือกตำแหน่งบนแผนที่ก่อนเผยแพร่",
     "editGeohashAria": "แก้ไข geohash"
   },
   "feedArticle": {
-    "deleted": "ลบแล้ว - กำลังกระจายไปรีเลย์",
-    "deletedAria": "โพสต์ที่ลบแล้ว",
     "openPost": "เปิดโพสต์",
     "sendReaction": "ส่งรีแอคชัน",
     "sendReactionCount": "ส่งรีแอคชัน ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "บล็อกล้มเหลว",
     "offlineBlock": "ออฟไลน์ - บล็อกไม่ได้",
     "deleteFailed": "ส่งเหตุการณ์ลบล้มเหลว",
-    "publishFailedFallback": "เผยแพร่ล้มเหลว"
+    "publishFailedFallback": "เผยแพร่ล้มเหลว",
+    "srTitle": "โพสต์",
+    "copyLink": "คัดลอกลิงก์",
+    "linkCopied": "คัดลอกลิงก์แล้ว",
+    "linkCopyFailed": "คัดลอกลิงก์ไม่สำเร็จ",
+    "cancel": "ยกเลิก"
   },
   "profileSheet": {
     "openPictureAria": "เปิดรูปโปรไฟล์",

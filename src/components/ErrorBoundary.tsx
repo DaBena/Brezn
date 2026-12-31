@@ -10,11 +10,6 @@ type ErrorBoundaryState = {
 
 type ErrorBoundaryProps = {
   children: ReactNode
-  fallback?: (
-    error: Error | null,
-    errorInfo: React.ErrorInfo | null,
-    reset: () => void,
-  ) => ReactNode
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -66,10 +61,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback(this.state.error, this.state.errorInfo, this.handleReset)
-      }
-
       return (
         <div className="min-h-dvh bg-brezn-bg text-brezn-text flex items-center justify-center p-4">
           <div className="max-w-xl w-full rounded-lg border border-brezn-border bg-brezn-panel p-6">

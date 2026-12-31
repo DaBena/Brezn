@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Event } from './lib/nostrPrimitives'
 import { ComposerSheet } from './components/ComposerSheet'
@@ -24,7 +24,6 @@ import { useFollows } from './hooks/useFollows'
 import { postGeo5FromFeed } from './lib/feedMapGeo5'
 import { useModeration } from './hooks/useModeration'
 import { useOptimisticReactions } from './hooks/useOptimisticReactions'
-import { useTheme } from './hooks/useTheme'
 import { useNavigation } from './hooks/useNavigation'
 import { publishPost, publishReply, deletePost, deletePosts } from './lib/postService'
 import { reactToPost } from './lib/reactionService'
@@ -49,7 +48,6 @@ export default function App() {
   const appState = useAppState()
   const moderation = useModeration(client)
   const follows = useFollows(client)
-  useTheme(client)
 
   const navigation = useNavigation()
 
@@ -62,18 +60,19 @@ export default function App() {
   const showToastRef = useRef(showToast)
   const [threadReplyNoteIds, setThreadReplyNoteIds] = useState<string[]>([])
   const [profileNoteIds, setProfileNoteIds] = useState<string[]>([])
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setThreadReplyNoteIds([])
-    })
-  }, [appState.sheets.thread.root?.id])
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setProfileNoteIds([])
-    })
-  }, [appState.sheets.profile.pubkey])
+  const threadOpenGenRef = useRef(0)
+  const openChatTimeoutRef = useRef<number | null>(null)
+  const threadRootId = appState.sheets.thread.root?.id ?? null
+  const profilePubkey = appState.sheets.profile.pubkey
+  const [frontOverlay, setFrontOverlay] = useState<'profile' | 'thread'>('thread')
+  const overlayOpen = Boolean(
+    appState.sheets.composer.open ||
+    appState.sheets.thread.root ||
+    appState.sheets.settings.open ||
+    appState.sheets.dm.open ||
+    appState.sheets.profile.pubkey,
+  )
+  const overlayHistoryPushedRef = useRef(false)
 
   const {
     feedState,
@@ -129,22 +128,12 @@ export default function App() {
     [search.filteredEvents, viewerGeo5],
   )
 
-  // Thread/profile ids first (reaction slice cap).
+  // Feed cards do not show reactions; subscribe only while thread or profile is open.
   const noteIdsForReactions = useMemo(() => {
-    const fromFeed = sortedEvents.map((e) => e.id)
-    const root = appState.sheets.thread.root
-    const threadIds = root ? [root.id, ...threadReplyNoteIds] : []
-    const profileIds = appState.sheets.profile.pubkey ? profileNoteIds : []
-    const merged = [...profileIds, ...threadIds]
-    const rest = fromFeed.filter((id) => !merged.includes(id))
-    return [...merged, ...rest]
-  }, [
-    sortedEvents,
-    appState.sheets.thread.root,
-    threadReplyNoteIds,
-    appState.sheets.profile.pubkey,
-    profileNoteIds,
-  ])
+    const threadIds = threadRootId ? [threadRootId, ...threadReplyNoteIds] : []
+    const profileIds = profilePubkey ? profileNoteIds : []
+    return [...profileIds, ...threadIds]
+  }, [threadRootId, threadReplyNoteIds, profilePubkey, profileNoteIds])
 
   const { reactionsByNoteId } = useReactions({
     client,
@@ -165,7 +154,9 @@ export default function App() {
     if (!canOpenChat(pubkey)) return
     if (closeSheetFirst) {
       closeSheetFirst()
-      setTimeout(() => {
+      if (openChatTimeoutRef.current != null) window.clearTimeout(openChatTimeoutRef.current)
+      openChatTimeoutRef.current = window.setTimeout(() => {
+        openChatTimeoutRef.current = null
         appState.openSheet('dm', { dmTargetPubkey: pubkey })
       }, 100)
     } else {
@@ -173,18 +164,30 @@ export default function App() {
     }
   }
 
-  const handleOpenProfile = (pubkey: string) => {
-    if (moderation.blockedPubkeys.includes(pubkey)) return
-    appState.openSheet('profile', { profilePubkey: pubkey })
-  }
+  const handleOpenProfile = useCallback(
+    (pubkey: string) => {
+      if (moderation.blockedPubkeys.includes(pubkey)) return
+      setProfileNoteIds([])
+      if (appState.sheets.thread.root) setFrontOverlay('profile')
+      appState.openSheet('profile', {
+        profilePubkey: pubkey,
+        retainThreadWhenOpeningProfile: Boolean(appState.sheets.thread.root),
+      })
+    },
+    [appState, moderation.blockedPubkeys],
+  )
 
   const handleOpenThread = async (
     evt: Event,
     options?: { retainProfileWhenOpeningThread?: boolean; relayHints?: string[] },
   ): Promise<boolean> => {
+    const gen = ++threadOpenGenRef.current
     if (blockedPubkeysRef.current.includes(evt.pubkey)) return false
     const root = await resolveThreadRoot(client, evt, { relayHints: options?.relayHints })
+    if (gen !== threadOpenGenRef.current) return false
     if (blockedPubkeysRef.current.includes(root.pubkey)) return false
+    setThreadReplyNoteIds([])
+    setFrontOverlay('thread')
     appState.openSheet('thread', {
       threadRoot: root,
       retainProfileWhenOpeningThread: options?.retainProfileWhenOpeningThread,
@@ -225,6 +228,7 @@ export default function App() {
         const evt = await resolveEventById(client, target.eventId, { relayHints: target.relays })
         if (cancelled) return
         if (!evt) {
+          clearDeepLink()
           showToastRef.current(tRef.current('app.deepLinkNotFound'), 'error')
           return
         }
@@ -265,6 +269,28 @@ export default function App() {
     // Live block/delete/toast values are read from refs.
   }, [client])
 
+  useEffect(() => {
+    if (overlayOpen) {
+      if (!overlayHistoryPushedRef.current) {
+        window.history.pushState({ breznOverlay: true }, '')
+        overlayHistoryPushedRef.current = true
+      }
+      return
+    }
+    if (!overlayHistoryPushedRef.current) return
+    overlayHistoryPushedRef.current = false
+    if (window.history.state?.breznOverlay) window.history.back()
+  }, [overlayOpen])
+
+  useEffect(() => {
+    const onPopState = () => {
+      overlayHistoryPushedRef.current = false
+      appState.closeAllSheets()
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [appState])
+
   const handleBlockUser = async (pubkey: string) => {
     const next = [...moderation.blockedPubkeys, pubkey]
     await client.setBlockedPubkeys(next)
@@ -274,25 +300,14 @@ export default function App() {
 
   // Handlers using services
   const handlePublishPost = async (content: string, publishGeohash?: string | null) => {
-    try {
-      await publishPost(client, content, viewerGeo5, publishGeohash)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : t('app.publishFailed')
-      showToast(msg, 'error')
-    }
+    await publishPost(client, content, viewerGeo5, publishGeohash)
   }
 
   const handlePublishReply = async (root: Event, content: string) => {
     if (isOffline) {
-      showToast(t('app.offlineComments'), 'error')
-      return
+      throw new Error(t('app.offlineComments'))
     }
-    try {
-      await publishReply(client, root, content)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : t('app.publishFailed')
-      showToast(msg, 'error')
-    }
+    await publishReply(client, root, content)
   }
 
   const handleDeletePost = async (evt: Event, childOwnEvents?: Event[]) => {
@@ -323,7 +338,7 @@ export default function App() {
       return
     // Optimistically prevent double-like while relay echo is pending.
     optimisticReactions.addOptimisticReaction(evt.id)
-    await reactToPost(client, evt, identity.pubkey, undefined, (error) => {
+    await reactToPost(client, evt, (error) => {
       optimisticReactions.removeOptimisticReaction(evt.id)
       showToast(error.message, 'error')
     })
@@ -346,16 +361,14 @@ export default function App() {
       />
 
       <Feed
-        key={search.searchQuery}
         client={client}
         feedState={feedState}
         geoCell={geoCell}
         viewerPoint={viewerPoint}
         isOffline={isOffline}
         showCookieNotice={feedState.kind === 'need-location' && viewerGeo5 === null}
+        hideLocationMap={appState.sheets.composer.open}
         profilesByPubkey={profilesByPubkey}
-        reactionsByNoteId={optimisticReactions.mergedReactionsByNoteId}
-        canReact={!isOffline}
         events={search.filteredEvents}
         searchQuery={search.searchQuery}
         initialTimedOut={initialTimedOut}
@@ -366,7 +379,6 @@ export default function App() {
         }
         onManualCellSelect={(geo5) => setLocationFromGeohash(geo5, { grantStorageConsent: true })}
         onLoadMore={loadMore}
-        onReact={(evt) => void handleReactToPost(evt)}
         onOpenProfile={handleOpenProfile}
         onOpenThread={(evt) => void handleOpenThread(evt)}
         searchPeople={search.people}
@@ -401,7 +413,11 @@ export default function App() {
 
       {appState.sheets.profile.pubkey ? (
         <ProfileSheet
+          key={profilePubkey}
           open
+          zIndexClassName={
+            appState.sheets.thread.root && frontOverlay === 'profile' ? 'z-[55]' : undefined
+          }
           pubkey={appState.sheets.profile.pubkey}
           cachedProfile={profilesByPubkey.get(appState.sheets.profile.pubkey)}
           client={client}
@@ -440,7 +456,11 @@ export default function App() {
 
       {appState.sheets.thread.root ? (
         <ThreadSheet
+          key={threadRootId}
           open
+          zIndexClassName={
+            appState.sheets.profile.pubkey && frontOverlay === 'thread' ? 'z-[55]' : undefined
+          }
           root={appState.sheets.thread.root}
           feedProfilesByPubkey={profilesByPubkey}
           client={client}
@@ -449,9 +469,7 @@ export default function App() {
           isOffline={isOffline}
           viewerPoint={viewerPoint}
           onClose={() => appState.closeSheet('thread')}
-          onPublishReply={(content) =>
-            void handlePublishReply(appState.sheets.thread.root!, content)
-          }
+          onPublishReply={(content) => handlePublishReply(appState.sheets.thread.root!, content)}
           onDelete={(evt) => void handleDeletePost(evt)}
           onBlockUser={handleBlockUser}
           reactionsByNoteId={optimisticReactions.mergedReactionsByNoteId}

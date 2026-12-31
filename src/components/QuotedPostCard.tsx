@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import type { Event } from '../lib/nostrPrimitives'
+import { nip19, type Event } from '../lib/nostrPrimitives'
 import { formatEventCardTimestamp, shortNpub } from '../lib/nostrUtils'
+import { resolvePostDisplayName } from '../lib/profileMeta'
 import { extractLinks } from '../lib/urls'
 
 function stop(e: React.SyntheticEvent) {
@@ -55,12 +56,13 @@ export function QuotedPostCard(props: {
 
   const content = previewText(event.content)
   const ts = formatEventCardTimestamp(event.created_at)
-  const label = shortNpub(event.pubkey, 8, 4)
+  const resolvedName = resolvePostDisplayName({ event })
+  const label = resolvedName || shortNpub(nip19.npubEncode(event.pubkey), 8, 4)
 
   const body = (
     <div className="my-1 rounded-lg border border-brezn-border bg-brezn-panel px-3 py-2">
       <div className="flex items-center justify-between gap-2 text-[11px] text-brezn-muted">
-        <span className="font-mono">{label}</span>
+        <span className={resolvedName ? undefined : 'font-mono'}>{label}</span>
         <span>{ts}</span>
       </div>
       <div className={`mt-1 break-words ${compact ? 'text-xs' : 'text-sm'}`}>

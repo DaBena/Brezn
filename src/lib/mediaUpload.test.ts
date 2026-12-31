@@ -83,6 +83,9 @@ describe('createNip98AuthHeader', () => {
     expect(evt.kind).toBe(27235)
     expect(evt.tags.some((t) => t[0] === 'u' && t[1] === 'https://example.com/upload')).toBe(true)
     expect(evt.tags.some((t) => t[0] === 'method' && t[1] === 'POST')).toBe(true)
+    expect(typeof (evt as { id?: string }).id).toBe('string')
+    expect(typeof (evt as { sig?: string }).sig).toBe('string')
+    expect(typeof (evt as { pubkey?: string }).pubkey).toBe('string')
   })
 })
 

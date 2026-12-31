@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { nip19 } from './nostrPrimitives'
 import {
-  buildNoteDeepLink,
   hasNoteDeepLinkMarker,
   parseNoteDeepLink,
   sanitizeRelayHints,
   stripNoteDeepLinkFromHref,
+  noteShareUrl,
 } from './noteDeepLink'
 
 const EVENT_ID = 'a'.repeat(64)
@@ -59,10 +59,10 @@ describe('stripNoteDeepLinkFromHref', () => {
   })
 })
 
-describe('buildNoteDeepLink', () => {
-  test('uses the query form that static hosts can serve', () => {
-    expect(buildNoteDeepLink('https://example.test/Brezn/', NOTE)).toBe(
-      `https://example.test/Brezn/?e=${NOTE}`,
+describe('noteShareUrl', () => {
+  test('builds a query link and keeps unrelated params', () => {
+    expect(noteShareUrl(EVENT_ID, 'https://example.test/Brezn/?utm_source=pwa', '/Brezn/')).toBe(
+      `https://example.test/Brezn/?utm_source=pwa&e=${EVENT_ID}`,
     )
   })
 })

@@ -48,7 +48,7 @@ export function isReplyNote(evt: Event): boolean {
 }
 
 /** First tag with this key whose value is non-empty after trim (handles duplicate/empty tags). */
-export function firstNonEmptyTagValue(evt: Event, key: string): string | undefined {
+export function firstNonEmptyTagValue(evt: Pick<Event, 'tags'>, key: string): string | undefined {
   for (const t of evt.tags) {
     if (t[0] !== key || typeof t[1] !== 'string') continue
     const v = t[1].trim()

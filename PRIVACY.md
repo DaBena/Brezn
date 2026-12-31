@@ -41,7 +41,7 @@ To clear site data in Chromium, use site info or Developer Tools under Applicati
 
 ## 3. Relays
 
-Brezn reaches relays only over encrypted WebSockets (`wss://`) through the Nostr library NDK. Unencrypted `ws://` relays are not allowed. You can change relays anytime in settings. Until you do, Brezn opens connections to the built-in defaults (bootstrapping only, not an operator recommendation) as soon as the client starts, not only when you publish. Operators receive the connection and your public IP with it (or a Tor exit IP when using Tor; section 8). They can log that connection data.
+Brezn reaches relays only over encrypted WebSockets (`wss://`) through nostr-tools SimplePool. Unencrypted `ws://` relays are not allowed. You can change relays anytime in settings. Until you do, Brezn opens connections to the built-in defaults (bootstrapping only, not an operator recommendation) as soon as the client starts, not only when you publish. Operators receive the connection and your public IP with it (or a Tor exit IP when using Tor; section 8). They can log that connection data.
 
 You do not control what a relay does with connection data and events. It may keep logs, retain events longer than you like, ignore deletion requests or correlate posts with connect times - on purpose or simply as its own practice. Every extra relay is another party that can receive your public key (pubkey), your events and timing metadata.
 
@@ -224,5 +224,3 @@ The publisher may update this notice when the client or legal requirements chang
 ### Language
 
 English version: this file (`PRIVACY.md`). German version: [`DATENSCHUTZ.md`](DATENSCHUTZ.md). For users in Germany, the German text is intended as the primary GDPR information. If translations diverge, mandatory law prevails; otherwise prefer the German text for GDPR questions and this English text for the practical wording in sections 1-9.
-
-_Last updated: 2026-12-06._

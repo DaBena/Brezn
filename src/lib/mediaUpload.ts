@@ -1,6 +1,6 @@
+import { hexToBytes } from '@noble/hashes/utils'
+import { finalizeEvent } from 'nostr-tools/pure'
 import { extractUrls } from './urls'
-import NDK from '@nostr-dev-kit/ndk'
-import { NDKEvent, NDKPrivateKeySigner } from '@nostr-dev-kit/ndk'
 
 export type UploadResult = { url: string }
 
@@ -193,27 +193,23 @@ export async function createNip98AuthHeader(opts: {
   // NIP-98: Authorization: Nostr <base64(JSON(event))>
   // We intentionally omit the optional "payload" tag because for multipart bodies
   // browsers generate the boundary internally, making stable hashing impractical here.
-  const ndk = new NDK({
-    filterValidationMode: 'fix',
-    aiGuardrails: false,
-    enableOutboxModel: false,
-    autoConnectUserRelays: false,
-  }) // Sign-only instance; no relay discovery/outbox.
   const trimmed = opts.skHex?.trim() ?? ''
   if (!/^[0-9a-fA-F]{64}$/.test(trimmed)) {
     throw new Error('NIP-98 auth requires the account secret key.')
   }
-  ndk.signer = new NDKPrivateKeySigner(trimmed, ndk)
-  const ev = new NDKEvent(ndk)
-  ev.kind = 27235
-  ev.created_at = nowSec()
-  ev.content = ''
-  ev.tags = [
-    ['u', opts.url],
-    ['method', opts.method.toUpperCase()],
-  ]
-  await ev.sign(ndk.signer, { skipContentTagging: true })
-  return `Nostr ${toBase64(JSON.stringify(ev.rawEvent()))}`
+  const event = finalizeEvent(
+    {
+      kind: 27235,
+      created_at: nowSec(),
+      content: '',
+      tags: [
+        ['u', opts.url],
+        ['method', opts.method.toUpperCase()],
+      ],
+    },
+    hexToBytes(trimmed),
+  )
+  return `Nostr ${toBase64(JSON.stringify(event))}`
 }
 
 async function resolveUploadEndpoint(
@@ -329,64 +325,76 @@ export async function probeMediaUploadEndpoint(
  * @param quality JPEG quality 0-1 (default: 0.85)
  * @returns Compressed File object
  */
-export async function compressImage(
-  file: File,
-  maxWidth = 1920,
-  maxHeight = 1920,
-  quality = 0.85,
-): Promise<File> {
+function imageFromFile(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = (e) => {
       const img = new Image()
-      img.onload = () => {
-        // Calculate new dimensions while maintaining aspect ratio
-        let width = img.width
-        let height = img.height
-
-        if (width > maxWidth || height > maxHeight) {
-          const ratio = Math.min(maxWidth / width, maxHeight / height)
-          width = Math.round(width * ratio)
-          height = Math.round(height * ratio)
-        }
-
-        // Create canvas and draw resized image
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        if (!ctx) {
-          reject(new Error('Canvas context not available'))
-          return
-        }
-
-        ctx.drawImage(img, 0, 0, width, height)
-
-        // Convert to blob and then to File
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('Failed to compress image'))
-              return
-            }
-            // Keep original filename but change extension to .jpg for better compression
-            const fileName = file.name.replace(/\.[^.]+$/, '') + '.jpg'
-            const compressedFile = new File([blob], fileName, {
-              type: 'image/jpeg',
-              lastModified: Date.now(),
-            })
-            resolve(compressedFile)
-          },
-          'image/jpeg',
-          quality,
-        )
-      }
+      img.onload = () => resolve(img)
       img.onerror = () => reject(new Error('Failed to load image'))
       img.src = e.target?.result as string
     }
     reader.onerror = () => reject(new Error('Failed to read file'))
     reader.readAsDataURL(file)
   })
+}
+
+async function bitmapFromFile(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file)
+    } catch {
+      /* SVG and some formats decode only through HTMLImageElement. */
+    }
+  }
+  return imageFromFile(file)
+}
+
+export async function compressImage(
+  file: File,
+  maxWidth = 1920,
+  maxHeight = 1920,
+  quality = 0.85,
+): Promise<File> {
+  const source = await bitmapFromFile(file)
+  try {
+    let width = source.width
+    let height = source.height
+
+    if (width > maxWidth || height > maxHeight) {
+      const ratio = Math.min(maxWidth / width, maxHeight / height)
+      width = Math.round(width * ratio)
+      height = Math.round(height * ratio)
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      throw new Error('Canvas context not available')
+    }
+
+    ctx.drawImage(source, 0, 0, width, height)
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (next) => {
+          if (!next) reject(new Error('Failed to compress image'))
+          else resolve(next)
+        },
+        'image/jpeg',
+        quality,
+      )
+    })
+    const fileName = file.name.replace(/\.[^.]+$/, '') + '.jpg'
+    return new File([blob], fileName, {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    })
+  } finally {
+    if ('close' in source && typeof source.close === 'function') source.close()
+  }
 }
 
 export async function uploadMediaFile(opts: {

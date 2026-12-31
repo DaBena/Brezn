@@ -229,8 +229,9 @@ export function GeohashMap(props: {
         const L = leafletMod.default as LeafletModule
 
         if (runId !== effectRunIdRef.current) return
+        if (!mapContainerRef.current) return
 
-        const newMap = L.map(mapContainerRef.current!, {
+        const newMap = L.map(mapContainerRef.current, {
           center: [layout.center.lat, layout.center.lon],
           zoom: Math.min(layout.zoom, zoomLimits.mapMaxZoom),
           maxZoom: zoomLimits.mapMaxZoom,
@@ -314,6 +315,7 @@ export function GeohashMap(props: {
     void initMap()
 
     return () => {
+      effectRunIdRef.current += 1
       if (cleanup) cleanup()
     }
   }, [geohash, mapRelayoutTick, worldPick, fitPublishedCell])

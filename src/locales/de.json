@@ -78,6 +78,7 @@
     "import": "Importieren",
     "cancel": "Abbrechen",
     "importFailed": "Import fehlgeschlagen.",
+    "invalidNsec": "Das ist kein gültiges nsec.",
     "importReplaceConfirm": "Der Import ersetzt die Identität auf diesem Gerät. Nur fortfahren, wenn das bisherige nsec gesichert ist.",
     "passwordTitle": "Passwortschutz",
     "passwordHint": "Optional. Mit Passwort liegt dein nsec in IndexedDB als AES-GCM-Chiffrat (PBKDF2-HMAC-SHA256, 600.000 Runden). Das Passwort und nach dem Entsperren der Schlüssel liegen im Arbeitsspeicher. Brezn sperrt, wenn der Tab 15 Minuten im Hintergrund bleibt. Ohne Passwort liegt das nsec in IndexedDB als AES-GCM-Chiffrat, der Wrap-Key daneben als nicht extrahierbarer CryptoKey. Skript auf dieser Seite kann entschlüsseln.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "nicht erreichbar • {{error}}",
     "statusAria": "Relay-Status: {{state}}",
     "duplicate": "Dieses Relay ist bereits in der Liste.",
+    "invalidUrl": "Bitte eine gültige Relay-URL eingeben.",
+    "needWss": "Bitte eine verschlüsselte Relay-URL mit wss:// verwenden.",
+    "emptyUrl": "Bitte eine Relay-URL eingeben.",
     "removeAskTitle": "Relay {{url}} entfernen",
     "removeAskBody": "Möchtest du auch eine neue Identität erzeugen?",
     "removeAskLoss": "Damit wird der nsec auf diesem Gerät ersetzt. Du verlierst den Zugriff auf deine DMs und kannst nicht mehr als diese Identität posten oder Beiträge verwalten. Beiträge auf Relays bleiben unter der alten Identität.",
@@ -170,7 +174,13 @@
     "offline": "Offline - bitte Internetverbindung prüfen.",
     "timeout": "Zeitüberschreitung - Relays antworten nicht. Relay-Einstellungen prüfen.",
     "loadError": "Fehler beim Laden der Chats",
-    "empty": "Noch keine Chats"
+    "empty": "Noch keine Chats",
+    "startLabel": "Neue Nachricht",
+    "startPlaceholder": "npub1…",
+    "start": "Öffnen",
+    "invalidTarget": "Bitte einen gültigen npub oder Hex-Pubkey eingeben.",
+    "cannotMessageSelf": "Du kannst dir selbst keine Nachricht schreiben.",
+    "blockedTarget": "Dieser Nutzer ist blockiert."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Upload fehlgeschlagen.",
     "publishFailed": "Posten fehlgeschlagen.",
     "invalidGeohash": "Ungültiger Geohash.",
+    "locationMissing": "Wähle vor dem Posten einen Standort auf der Karte.",
     "editGeohashAria": "Geohash bearbeiten"
   },
   "feedArticle": {
-    "deleted": "Gelöscht - wird an Relays verteilt",
-    "deletedAria": "Gelöschter Beitrag",
     "openPost": "Beitrag öffnen",
     "sendReaction": "Reaktion senden",
     "sendReactionCount": "Reaktion senden ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Block fehlgeschlagen.",
     "offlineBlock": "Offline - Blockieren nicht möglich.",
     "deleteFailed": "Löschen fehlgeschlagen.",
-    "publishFailedFallback": "Posten fehlgeschlagen."
+    "publishFailedFallback": "Posten fehlgeschlagen.",
+    "srTitle": "Beitrag",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert.",
+    "linkCopyFailed": "Link konnte nicht kopiert werden.",
+    "cancel": "Abbrechen"
   },
   "search": {
     "people": "Personen",

@@ -78,6 +78,7 @@
     "import": "আমদানি",
     "cancel": "বাতিল",
     "importFailed": "nsec আমদানি ব্যর্থ",
+    "invalidNsec": "এটি বৈধ nsec নয়।",
     "importReplaceConfirm": "আমদানি এই ডিভাইসের পরিচয় বদলে দেয়। বর্তমান nsec সেভ করে থাকলে তবেই এগোবেন।",
     "passwordTitle": "পাসওয়ার্ড সুরক্ষা",
     "passwordHint": "ঐচ্ছিক। পাসওয়ার্ড থাকলে আপনার nsec IndexedDB-তে AES-GCM সাইফারটেক্সট হিসেবে থাকে (PBKDF2-HMAC-SHA256, ৬,০০,০০০ রাউন্ড)। পাসওয়ার্ড, এবং আনলকের পর কী, মেমরিতে থাকে। ট্যাব ১৫ মিনিট ব্যাকগ্রাউন্ডে থাকলে Brezn লক হয়। পাসওয়ার্ড না থাকলে nsec IndexedDB-তে AES-GCM সাইফারটেক্সট হিসেবে থাকে, একই IndexedDB-তে একটি নন-এক্সট্র্যাক্টেবল র‍্যাপ কী সহ। এই সাইটের স্ক্রিপ্ট সেটি ডিক্রিপ্ট করতে পারে।",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "অসংযোগযোগ্য • {{error}}",
     "statusAria": "রিলে অবস্থা: {{state}}",
     "duplicate": "এই রিলে ইতিমধ্যে তালিকায় আছে।",
+    "invalidUrl": "একটি বৈধ রিলে URL লিখুন।",
+    "needWss": "wss:// দিয়ে শুরু হওয়া এনক্রিপ্টেড রিলে URL ব্যবহার করুন।",
+    "emptyUrl": "একটি রিলে URL লিখুন।",
     "removeAskTitle": "রিলে {{url}} সরান",
     "removeAskBody": "নতুন পরিচয়ও তৈরি করতে চান?",
     "removeKeepKeys": "না",
@@ -170,7 +174,13 @@
     "offline": "অফলাইন - ইন্টারনেট দেখুন।",
     "timeout": "টাইমআউট - রিলে সাড়া দিচ্ছে না। রিলে সেটিংস দেখুন।",
     "loadError": "কথোপকথন লোড ত্রুটি",
-    "empty": "এখনো কোনো কথোপকথন নেই"
+    "empty": "এখনো কোনো কথোপকথন নেই",
+    "startLabel": "নতুন বার্তা",
+    "startPlaceholder": "npub1…",
+    "start": "খুলুন",
+    "invalidTarget": "একটি বৈধ npub বা হেক্স পাবকি লিখুন।",
+    "cannotMessageSelf": "আপনি নিজেকে বার্তা পাঠাতে পারবেন না।",
+    "blockedTarget": "এই ব্যবহারকারী ব্লক করা।"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "আপলোড ব্যর্থ।",
     "publishFailed": "প্রকাশ ব্যর্থ।",
     "invalidGeohash": "অবৈধ geohash.",
+    "locationMissing": "প্রকাশের আগে মানচিত্রে একটি অবস্থান বেছে নিন।",
     "editGeohashAria": "Geohash সম্পাদনা"
   },
   "feedArticle": {
-    "deleted": "মুছে ফেলা - রিলে ছড়াচ্ছে",
-    "deletedAria": "মুছে ফেলা পোস্ট",
     "openPost": "পোস্ট খুলুন",
     "sendReaction": "রিঅ্যাকশন পাঠান",
     "sendReactionCount": "রিঅ্যাকশন ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "ব্লক ব্যর্থ।",
     "offlineBlock": "অফলাইন - ব্লক করা যাবে না।",
     "deleteFailed": "মুছে ফেলার ইভেন্ট ব্যর্থ।",
-    "publishFailedFallback": "প্রকাশ ব্যর্থ।"
+    "publishFailedFallback": "প্রকাশ ব্যর্থ।",
+    "srTitle": "পোস্ট",
+    "copyLink": "লিংক কপি করুন",
+    "linkCopied": "লিংক কপি হয়েছে।",
+    "linkCopyFailed": "লিংক কপি করা যায়নি।",
+    "cancel": "বাতিল"
   },
   "profileSheet": {
     "openPictureAria": "প্রোফাইল ছবি খুলুন",

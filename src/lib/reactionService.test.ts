@@ -16,11 +16,10 @@ function note(): Event {
 }
 
 describe('reactToPost', () => {
-  it('publishes a kind-7 plus reaction and calls onSuccess', async () => {
+  it('publishes a kind-7 plus reaction', async () => {
     const client = { publish: vi.fn(async () => 'd'.repeat(64)) } as unknown as BreznNostrClient
-    const onSuccess = vi.fn()
     const evt = note()
-    await reactToPost(client, evt, 'e'.repeat(64), onSuccess)
+    await reactToPost(client, evt)
     expect(client.publish).toHaveBeenCalledWith({
       kind: 7,
       content: '+',
@@ -29,7 +28,6 @@ describe('reactToPost', () => {
         ['p', evt.pubkey],
       ],
     })
-    expect(onSuccess).toHaveBeenCalledOnce()
   })
 
   it('forwards publish errors to onError', async () => {
@@ -39,7 +37,7 @@ describe('reactToPost', () => {
       }),
     } as unknown as BreznNostrClient
     const onError = vi.fn()
-    await reactToPost(client, note(), 'e'.repeat(64), undefined, onError)
+    await reactToPost(client, note(), onError)
     expect(onError).toHaveBeenCalledOnce()
     expect(onError.mock.calls[0]![0]).toMatchObject({ message: 'relay down' })
   })
@@ -50,6 +48,6 @@ describe('reactToPost', () => {
         throw new Error('relay down')
       }),
     } as unknown as BreznNostrClient
-    await expect(reactToPost(client, note(), 'e'.repeat(64))).rejects.toThrow(/relay down/)
+    await expect(reactToPost(client, note())).rejects.toThrow(/relay down/)
   })
 })

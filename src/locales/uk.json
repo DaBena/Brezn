@@ -78,6 +78,7 @@
     "import": "Імпорт",
     "cancel": "Скасувати",
     "importFailed": "Не вдалося імпортувати nsec",
+    "invalidNsec": "Це недійсний nsec.",
     "importReplaceConfirm": "Імпорт замінить особу на цьому пристрої. Продовжуйте, лише якщо зберегли поточний nsec.",
     "passwordTitle": "Захист паролем",
     "passwordHint": "Необов’язково. З паролем ваш nsec лежить в IndexedDB як шифротекст AES-GCM (PBKDF2-HMAC-SHA256, 600 000 раундів). Пароль, а після розблокування і ключ, лежать у пам’яті. Brezn блокується, коли вкладка залишається у фоні 15 хвилин. Без пароля nsec лежить в IndexedDB як шифротекст AES-GCM, з невитягуваним ключем обгортки в тому самому IndexedDB. Скрипт на цьому сайті може його розшифрувати.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "недоступне • {{error}}",
     "statusAria": "Статус реле: {{state}}",
     "duplicate": "Це реле вже у списку.",
+    "invalidUrl": "Введіть дійсну URL-адресу реле.",
+    "needWss": "Використовуйте зашифровану URL-адресу реле, що починається з wss://.",
+    "emptyUrl": "Введіть URL-адресу реле.",
     "removeAskTitle": "Видалити реле {{url}}",
     "removeAskBody": "Також згенерувати нову ідентичність?",
     "removeKeepKeys": "Ні",
@@ -170,7 +174,13 @@
     "offline": "Офлайн - перевірте інтернет.",
     "timeout": "Таймаут - реле не відповідають. Перевірте налаштування.",
     "loadError": "Помилка завантаження розмов",
-    "empty": "Розмов ще немає"
+    "empty": "Розмов ще немає",
+    "startLabel": "Нове повідомлення",
+    "startPlaceholder": "npub1…",
+    "start": "Відкрити",
+    "invalidTarget": "Введіть дійсний npub або hex pubkey.",
+    "cannotMessageSelf": "Не можна надіслати повідомлення самому собі.",
+    "blockedTarget": "Цього користувача заблоковано."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Завантаження не вдалося.",
     "publishFailed": "Публікація не вдалася.",
     "invalidGeohash": "Невірний geohash.",
+    "locationMissing": "Перед публікацією виберіть місце на карті.",
     "editGeohashAria": "Редагувати geohash"
   },
   "feedArticle": {
-    "deleted": "Видалено - розповсюдження на реле",
-    "deletedAria": "Видалений пост",
     "openPost": "Відкрити пост",
     "sendReaction": "Надіслати реакцію",
     "sendReactionCount": "Реакція ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Блокування не вдалося.",
     "offlineBlock": "Офлайн - блокування неможливе.",
     "deleteFailed": "Подію видалення не надіслано.",
-    "publishFailedFallback": "Публікація не вдалася."
+    "publishFailedFallback": "Публікація не вдалася.",
+    "srTitle": "Пост",
+    "copyLink": "Копіювати посилання",
+    "linkCopied": "Посилання скопійовано.",
+    "linkCopyFailed": "Не вдалося скопіювати посилання.",
+    "cancel": "Скасувати"
   },
   "profileSheet": {
     "openPictureAria": "Відкрити фото профілю",

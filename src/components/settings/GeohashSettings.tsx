@@ -45,8 +45,8 @@ export function GeohashSettings({
       <div className="mt-3 flex items-center gap-1">
         <button
           type="button"
-          onClick={() => onGeohashLengthChange(Math.max(0, geohashLength - 1))}
-          disabled={geohashLength === 0}
+          onClick={() => onGeohashLengthChange(Math.min(5, geohashLength + 1))}
+          disabled={geohashLength === 5}
           className={`h-10 w-10 shrink-0 rounded-xl text-lg font-semibold disabled:cursor-not-allowed ${buttonBase}`}
           aria-label={t('geohash.decreaseRadius')}
         >
@@ -58,8 +58,8 @@ export function GeohashSettings({
         </div>
         <button
           type="button"
-          onClick={() => onGeohashLengthChange(Math.min(5, geohashLength + 1))}
-          disabled={geohashLength === 5}
+          onClick={() => onGeohashLengthChange(Math.max(0, geohashLength - 1))}
+          disabled={geohashLength === 0}
           className={`h-10 w-10 shrink-0 rounded-xl text-lg font-semibold disabled:cursor-not-allowed ${buttonBase}`}
           aria-label={t('geohash.increaseRadius')}
         >

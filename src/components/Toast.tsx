@@ -45,7 +45,7 @@ function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: 
   if (toasts.length === 0) return null
 
   return (
-    <div className="fixed left-1/2 z-[70] flex w-[calc(min(560px,100vw)-32px)] -translate-x-1/2 flex-col gap-2 top-2 top-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
+    <div className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+3.75rem)] z-[70] flex w-[calc(min(560px,100vw)-32px)] -translate-x-1/2 flex-col gap-2">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onRemove={onRemove} />
       ))}

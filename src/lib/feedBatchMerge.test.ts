@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Event } from './nostrPrimitives'
-import { mergeFeedIncoming } from './feedBatchMerge'
+import { capFeedEvents, countNewlyMergedFeedEvents, mergeFeedIncoming } from './feedBatchMerge'
 import { NIP52_KIND_DATE_EVENT } from './nip52'
 
 function note(id: string, pubkey = 'ab'): Event {
@@ -64,5 +64,24 @@ describe('mergeFeedIncoming', () => {
     const merged = mergeFeedIncoming([a], [b])
     expect(merged).toHaveLength(1)
     expect(merged[0]!.id).toBe('i2')
+  })
+})
+
+describe('capFeedEvents', () => {
+  it('keeps the newest events when over the cap', () => {
+    const events = [
+      { ...note('old'), created_at: 1 },
+      { ...note('mid'), created_at: 2 },
+      { ...note('new'), created_at: 3 },
+    ]
+    expect(capFeedEvents(events, 2).map((e) => e.id)).toEqual(['new', 'mid'])
+  })
+})
+
+describe('countNewlyMergedFeedEvents', () => {
+  it('counts ids that were not already in prev', () => {
+    const prev = [note('a'), note('b')]
+    const merged = [note('c'), note('a'), note('d')]
+    expect(countNewlyMergedFeedEvents(prev, merged)).toBe(2)
   })
 })

@@ -24,9 +24,7 @@ for (const [pkgPath, meta] of Object.entries(lock.packages ?? {})) {
 
   if (meta.hasInstallScript) {
     if (pkgPath === '') {
-      errors.push(
-        'Root package must not use lifecycle install scripts. Use `npm run apply-patches` after install instead of postinstall.',
-      )
+      errors.push('Root package must not use lifecycle install scripts.')
       continue
     }
     const name = lockEntryName(pkgPath)

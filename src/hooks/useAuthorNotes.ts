@@ -65,6 +65,13 @@ export function useAuthorNotes(params: {
   const [events, setEvents] = useState<Event[]>([])
   const [hasMore, setHasMore] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [authorScope, setAuthorScope] = useState(authorPubkey)
+  if (authorScope !== authorPubkey) {
+    setAuthorScope(authorPubkey)
+    setEvents([])
+    setHasMore(true)
+    setLoadingMore(false)
+  }
   const seenIdsRef = useRef<Set<string>>(new Set())
   const eventsRef = useRef<Event[]>([])
   const loadMoreCursorRef = useRef<number | null>(null)
@@ -87,21 +94,12 @@ export function useAuthorNotes(params: {
     loadMoreStopRef.current = null
     seenIdsRef.current = new Set()
     loadMoreCursorRef.current = null
-    queueMicrotask(() => {
-      setEvents([])
-      setHasMore(true)
-      setLoadingMore(false)
-    })
   }, [authorPubkey])
 
   useEffect(() => {
     if (isOffline || !authorPubkey) return
     if (blockedPubkeys.includes(authorPubkey)) {
       loadMoreCursorRef.current = null
-      queueMicrotask(() => {
-        setEvents([])
-        setHasMore(false)
-      })
       return
     }
 
@@ -112,18 +110,29 @@ export function useAuthorNotes(params: {
     }
 
     let cancelled = false
+    const pending: Event[] = []
+    let rafId: number | null = null
+    const flush = () => {
+      rafId = null
+      if (cancelled || pending.length === 0) return
+      const batch = pending.splice(0, pending.length)
+      setEvents((prev) => mergeAuthorFeedEvents(prev, batch))
+    }
     const unsub = client.subscribe(filter, {
       onevent: (evt) => {
         if (cancelled) return
         if (!acceptAuthorFeedEvent(evt, authorPubkey, blockedRef.current, mutedRef.current)) return
         if (seenIdsRef.current.has(evt.id)) return
         seenIdsRef.current.add(evt.id)
-        setEvents((prev) => mergeAuthorFeedEvents(prev, [evt]))
+        pending.push(evt)
+        if (rafId == null) rafId = requestAnimationFrame(flush)
       },
     })
 
     return () => {
       cancelled = true
+      if (rafId != null) cancelAnimationFrame(rafId)
+      pending.length = 0
       unsub()
     }
     // blockedPubkeys read via blockedRef (synced in layout) — do not list array in deps or every
@@ -213,10 +222,16 @@ export function useAuthorNotes(params: {
     cleanup.timeoutId = window.setTimeout(finish, 15_000)
   }, [authorPubkey, client, hasMore, isOffline, loadingMore])
 
-  const sortedEvents = useMemo(
-    () => [...events].sort((a, b) => b.created_at - a.created_at),
-    [events],
-  )
+  const blockedAuthor = Boolean(authorPubkey && blockedPubkeys.includes(authorPubkey))
+  const sortedEvents = useMemo(() => {
+    if (blockedAuthor) return []
+    return [...events].sort((a, b) => b.created_at - a.created_at)
+  }, [blockedAuthor, events])
 
-  return { events: sortedEvents, hasMore, loadingMore, loadMore }
+  return {
+    events: sortedEvents,
+    hasMore: blockedAuthor ? false : hasMore,
+    loadingMore: blockedAuthor ? false : loadingMore,
+    loadMore,
+  }
 }

@@ -23,6 +23,7 @@ import { GeohashMap } from './GeohashMap'
 import { FollowButton } from './FollowButton'
 import { nip19 } from '../lib/nostrPrimitives'
 import { shortNpub } from '../lib/nostrUtils'
+import { mergeProfileRecords, resolveProfileDisplayName } from '../lib/profileMeta'
 import { feedListPostCardClass } from '../lib/uiClasses'
 import type { SearchPerson } from '../hooks/useSearch'
 
@@ -34,9 +35,9 @@ export function Feed(props: {
   isOffline: boolean
   /** No stored cell yet: show first-run / consent UI above the feed. */
   showCookieNotice: boolean
+  /** Hide the first-run map while another sheet already shows a picker. */
+  hideLocationMap?: boolean
   profilesByPubkey: Map<string, Profile>
-  reactionsByNoteId: Record<string, { total: number; viewerReacted: boolean }>
-  canReact: boolean
   events: Event[]
   searchQuery: string
   initialTimedOut: boolean
@@ -46,7 +47,6 @@ export function Feed(props: {
   /** Pick ~5 km geohash cell from OSM map when GPS is unavailable (e.g. Safari). */
   onManualCellSelect: (geohash5: string) => void
   onLoadMore: () => void
-  onReact: (evt: Event) => void
   onOpenThread: (evt: Event) => void
   onOpenProfile?: (pubkey: string) => void
   searchPeople?: SearchPerson[]
@@ -64,6 +64,7 @@ export function Feed(props: {
     viewerPoint,
     isOffline,
     showCookieNotice,
+    hideLocationMap = false,
     profilesByPubkey,
     events,
     searchQuery,
@@ -95,8 +96,23 @@ export function Feed(props: {
 
   // Client row cap (media lazy in PostContent); relay older = onLoadMore.
   const [displayLimit, setDisplayLimit] = useState(FEED_RENDER_CHUNK)
+  const [displayLimitQuery, setDisplayLimitQuery] = useState(searchQuery)
+  if (displayLimitQuery !== searchQuery) {
+    setDisplayLimitQuery(searchQuery)
+    setDisplayLimit(FEED_RENDER_CHUNK)
+  }
 
   const displayedEvents = useMemo(() => events.slice(0, displayLimit), [events, displayLimit])
+  const eventsByPubkey = useMemo(() => {
+    const map = new Map<string, Event[]>()
+    for (const evt of events) {
+      const pk = evt.pubkey.toLowerCase()
+      const list = map.get(pk)
+      if (list) list.push(evt)
+      else map.set(pk, [evt])
+    }
+    return map
+  }, [events])
   const hasMoreInBuffer = events.length > displayLimit
 
   useEffect(() => {
@@ -124,7 +140,7 @@ export function Feed(props: {
   const followedLower = viewerPubkey?.toLowerCase() ?? ''
 
   return (
-    <main className="mx-auto max-w-xl px-3 pb-24 pt-12">
+    <main className="mx-auto max-w-xl px-3 pb-32 pt-12">
       {isOffline ? (
         <div className="mb-2 rounded-lg border border-brezn-border bg-brezn-panel p-2 text-xs text-brezn-muted">
           {t('feed.offlineBanner')}
@@ -141,11 +157,24 @@ export function Feed(props: {
                 const isSelf = Boolean(followedLower) && pk === followedLower
                 const isFollowed = followedSet.has(pk)
                 const cached = profilesByPubkey.get(pk)
+                const merged = mergeProfileRecords(
+                  person.fromKind0
+                    ? {
+                        pubkey: pk,
+                        name: person.name,
+                        displayName: person.displayName,
+                        picture: person.picture,
+                        about: person.about,
+                        kind0CreatedAt: person.kind0CreatedAt,
+                      }
+                    : undefined,
+                  cached,
+                )
                 const label =
-                  person.displayName?.trim() ||
-                  person.name?.trim() ||
-                  cached?.name?.trim() ||
-                  shortNpub(nip19.npubEncode(pk), 8, 4)
+                  resolveProfileDisplayName({
+                    profile: merged,
+                    events: eventsByPubkey.get(pk) ?? [],
+                  }) || shortNpub(nip19.npubEncode(pk), 8, 4)
                 return (
                   <div key={pk} className={`${feedListPostCardClass} flex items-center gap-2`}>
                     <button
@@ -217,16 +246,18 @@ export function Feed(props: {
           {'locationError' in feedState && feedState.locationError ? (
             <p className="mt-2 text-sm text-red-700 dark:text-red-400">{feedState.locationError}</p>
           ) : null}
-          <div className="mt-3 h-[min(55vh,320px)] min-h-[240px] w-full overflow-hidden rounded-lg border border-brezn-border">
-            <GeohashMap
-              worldPick
-              className="h-full w-full"
-              onCellSelect={onManualCellSelect}
-              onRequestLocation={onRequestLocation}
-              gpsAriaLabel={t('geohashMap.gpsAria')}
-              gpsTitle={t('geohashMap.gpsTitle')}
-            />
-          </div>
+          {hideLocationMap ? null : (
+            <div className="mt-3 h-[min(55vh,320px)] min-h-[240px] w-full overflow-hidden rounded-lg border border-brezn-border">
+              <GeohashMap
+                worldPick
+                className="h-full w-full"
+                onCellSelect={onManualCellSelect}
+                onRequestLocation={onRequestLocation}
+                gpsAriaLabel={t('geohashMap.gpsAria')}
+                gpsTitle={t('geohashMap.gpsTitle')}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -247,7 +278,9 @@ export function Feed(props: {
         </div>
       )}
 
-      {(((feedState.kind === 'loading' || feedState.kind === 'live') && Boolean(geoCell)) ||
+      {(((feedState.kind === 'loading' || feedState.kind === 'live') &&
+        Boolean(geoCell) &&
+        !hasQuery) ||
         (hasQuery && displayedEvents.length > 0)) && (
         <>
           {displayedEvents.length === 0 ? (
@@ -278,7 +311,6 @@ export function Feed(props: {
                     key={evt.id}
                     variant="feed"
                     evt={evt}
-                    isDeleted={false}
                     contentPreview={
                       hasQuery
                         ? truncateFeedCardContentAroundQuery(

@@ -37,7 +37,6 @@ export function useOptimisticReactions(reactionsByNoteId: Record<string, Reactio
   }, [optimisticReactedByNoteId, reactionsByNoteId])
 
   return {
-    optimisticReactedByNoteId,
     reactedNoteIdsRef,
     addOptimisticReaction,
     removeOptimisticReaction,

@@ -41,7 +41,7 @@ Zum Löschen der Websitedaten in Chromium: Seiteninformationen oder Entwicklerto
 
 ## 3. Relays
 
-Brezn erreicht Relays nur über verschlüsselte WebSockets (`wss://`). Dafür nutzt der Client die Nostr-Bibliothek NDK. Unverschlüsselte `ws://`-Relays sind nicht erlaubt. In den Einstellungen kannst du Relays jederzeit ändern. Bis dahin öffnet Brezn Verbindungen zu den eingebauten Standard-Relays (nur Bootstrapping, keine Betreiber-Empfehlung), sobald der Client startet, nicht erst beim Veröffentlichen. Die Betreiber nehmen die Verbindung entgegen und erhalten dabei deine öffentliche IP (oder bei Tor eine Exit-IP; Abschnitt 8). Sie können diese Verbindungsdaten protokollieren.
+Brezn erreicht Relays nur über verschlüsselte WebSockets (`wss://`). Dafür nutzt der Client nostr-tools SimplePool. Unverschlüsselte `ws://`-Relays sind nicht erlaubt. In den Einstellungen kannst du Relays jederzeit ändern. Bis dahin öffnet Brezn Verbindungen zu den eingebauten Standard-Relays (nur Bootstrapping, keine Betreiber-Empfehlung), sobald der Client startet, nicht erst beim Veröffentlichen. Die Betreiber nehmen die Verbindung entgegen und erhalten dabei deine öffentliche IP (oder bei Tor eine Exit-IP; Abschnitt 8). Sie können diese Verbindungsdaten protokollieren.
 
 Was ein Relay mit Verbindungsdaten und Events macht, bestimmst du nicht. Es kann Logs führen, Events länger behalten als dir lieb ist, Löschbitten ignorieren oder Beiträge mit Verbindungszeiten korrelieren - absichtlich oder einfach nach eigener Praxis. Jedes zusätzliche Relay ist eine weitere Partei, die deinen öffentlichen Schlüssel (Pubkey), deine Events und Timing-Metadaten erhalten und speichern kann.
 
@@ -224,5 +224,3 @@ Der Anbieter kann diesen Hinweis anpassen, wenn sich Client oder Rechtslage änd
 ### Sprache
 
 Deutsche Fassung: diese Datei (`DATENSCHUTZ.md`). Englische Fassung: [`PRIVACY.md`](PRIVACY.md). Für Nutzerinnen und Nutzer in Deutschland ist der deutsche Text als primäre DSGVO-Information gedacht. Bei Abweichungen gilt zwingendes Recht; ansonsten für DSGVO-Fragen diesen deutschen Text bevorzugen und für die praxisnahe Formulierung in den Abschnitten 1-9 die englische Fassung.
-
-_Zuletzt aktualisiert: 2026-12-06._

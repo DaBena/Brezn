@@ -78,6 +78,7 @@
     "import": "आयात",
     "cancel": "रद्द करें",
     "importFailed": "nsec आयात विफल",
+    "invalidNsec": "यह मान्य nsec नहीं है।",
     "importReplaceConfirm": "आयात इस डिवाइस की पहचान बदल देता है। तभी जारी रखें जब वर्तमान nsec सहेज लिया हो।",
     "passwordTitle": "पासवर्ड सुरक्षा",
     "passwordHint": "वैकल्पिक। पासवर्ड के साथ आपका nsec IndexedDB में AES-GCM सिफरटेक्स्ट के रूप में रहता है (PBKDF2-HMAC-SHA256, 6,00,000 राउंड)। पासवर्ड, और अनलॉक के बाद की कुंजी, मेमोरी में रहते हैं। जब टैब 15 मिनट तक बैकग्राउंड में रहे तो Brezn लॉक हो जाता है। पासवर्ड के बिना nsec IndexedDB में AES-GCM सिफरटेक्स्ट के रूप में रहता है, उसी IndexedDB में एक नॉन-एक्सट्रैक्टेबल रैप कुंजी के साथ। इस साइट की स्क्रिप्ट उसे डिक्रिप्ट कर सकती है।",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "पहुँच से बाहर • {{error}}",
     "statusAria": "रिले स्थिति: {{state}}",
     "duplicate": "यह रिले पहले से सूची में है।",
+    "invalidUrl": "कृपया मान्य रिले URL दर्ज करें।",
+    "needWss": "wss:// से शुरू होने वाला एन्क्रिप्टेड रिले URL उपयोग करें।",
+    "emptyUrl": "कृपया रिले URL दर्ज करें।",
     "removeAskTitle": "रिले {{url}} हटाएँ",
     "removeAskBody": "क्या आप भी एक नई पहचान बनाना चाहते हैं?",
     "removeKeepKeys": "नहीं",
@@ -170,7 +174,13 @@
     "offline": "ऑफ़लाइन - अपना इंटरनेट कनेक्शन जाँचें।",
     "timeout": "समय समाप्त - रिले प्रतिक्रिया नहीं दे रहे। रिले सेटिंग्स जाँचें।",
     "loadError": "बातचीत लोड विफल",
-    "empty": "अभी कोई बातचीत नहीं"
+    "empty": "अभी कोई बातचीत नहीं",
+    "startLabel": "नया संदेश",
+    "startPlaceholder": "npub1…",
+    "start": "खोलें",
+    "invalidTarget": "कृपया मान्य npub या हेक्स पबकी दर्ज करें।",
+    "cannotMessageSelf": "आप स्वयं को संदेश नहीं भेज सकते।",
+    "blockedTarget": "यह उपयोगकर्ता अवरुद्ध है।"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "अपलोड विफल।",
     "publishFailed": "प्रकाशन विफल।",
     "invalidGeohash": "अमान्य geohash.",
+    "locationMissing": "प्रकाशित करने से पहले मानचित्र पर स्थान चुनें।",
     "editGeohashAria": "Geohash संपादित करें"
   },
   "feedArticle": {
-    "deleted": "हटाया गया - रिले पर प्रसारित हो रहा है",
-    "deletedAria": "हटाई गई पोस्ट",
     "openPost": "पोस्ट खोलें",
     "sendReaction": "प्रतिक्रिया भेजें",
     "sendReactionCount": "प्रतिक्रिया भेजें ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "अवरोध विफल।",
     "offlineBlock": "ऑफ़लाइन - उपयोगकर्ता अवरुद्ध नहीं कर सकते।",
     "deleteFailed": "हटाने का इवेंट विफल।",
-    "publishFailedFallback": "प्रकाशन विफल।"
+    "publishFailedFallback": "प्रकाशन विफल।",
+    "srTitle": "पोस्ट",
+    "copyLink": "लिंक कॉपी करें",
+    "linkCopied": "लिंक कॉपी हो गया।",
+    "linkCopyFailed": "लिंक कॉपी नहीं हो सका।",
+    "cancel": "रद्द करें"
   },
   "profileSheet": {
     "openPictureAria": "प्रोफ़ाइल चित्र खोलें",

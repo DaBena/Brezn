@@ -78,6 +78,7 @@
     "import": "Importa",
     "cancel": "Annulla",
     "importFailed": "Impossibile importare l’nsec",
+    "invalidNsec": "Questo non è un nsec valido.",
     "importReplaceConfirm": "L’importazione sostituisce l’identità su questo dispositivo. Continua solo se hai salvato l’nsec attuale.",
     "passwordTitle": "Protezione con password",
     "passwordHint": "Facoltativa. Con una password, il tuo nsec si trova in IndexedDB come testo cifrato AES-GCM (PBKDF2-HMAC-SHA256, 600.000 iterazioni). La password e la chiave dopo lo sblocco sono in memoria. Brezn si blocca quando la scheda resta in secondo piano per 15 minuti. Senza password, l’nsec si trova in IndexedDB come testo cifrato AES-GCM, con una chiave di avvolgimento non estraibile nello stesso IndexedDB. Uno script su questo sito può decifrarlo.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "non raggiungibile • {{error}}",
     "statusAria": "Stato relay: {{state}}",
     "duplicate": "Questo relay è già nell’elenco.",
+    "invalidUrl": "Inserisci un URL relay valido.",
+    "needWss": "Usa un URL relay cifrato che inizia con wss://.",
+    "emptyUrl": "Inserisci un URL relay.",
     "removeAskTitle": "Rimuovi relay {{url}}",
     "removeAskBody": "Vuoi anche generare una nuova identità?",
     "removeKeepKeys": "No",
@@ -170,7 +174,13 @@
     "offline": "Offline - controlla la connessione.",
     "timeout": "Timeout - i relay non rispondono.",
     "loadError": "Errore nel caricamento delle conversazioni",
-    "empty": "Nessuna conversazione"
+    "empty": "Nessuna conversazione",
+    "startLabel": "Nuovo messaggio",
+    "startPlaceholder": "npub1…",
+    "start": "Apri",
+    "invalidTarget": "Inserisci un npub o una pubkey hex validi.",
+    "cannotMessageSelf": "Non puoi inviare un messaggio a te stesso.",
+    "blockedTarget": "Questo utente è bloccato."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Upload fallito.",
     "publishFailed": "Pubblicazione fallita.",
     "invalidGeohash": "Geohash non valido.",
+    "locationMissing": "Scegli una posizione sulla mappa prima di pubblicare.",
     "editGeohashAria": "Modifica geohash"
   },
   "feedArticle": {
-    "deleted": "Eliminato - propagazione ai relay",
-    "deletedAria": "Post eliminato",
     "openPost": "Apri post",
     "sendReaction": "Invia reazione",
     "sendReactionCount": "Invia reazione ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blocco non riuscito.",
     "offlineBlock": "Offline - impossibile bloccare l’utente.",
     "deleteFailed": "Eliminazione fallita.",
-    "publishFailedFallback": "Pubblicazione fallita."
+    "publishFailedFallback": "Pubblicazione fallita.",
+    "srTitle": "Post",
+    "copyLink": "Copia link",
+    "linkCopied": "Link copiato.",
+    "linkCopyFailed": "Impossibile copiare il link.",
+    "cancel": "Annulla"
   },
   "profileSheet": {
     "openPictureAria": "Apri foto profilo",

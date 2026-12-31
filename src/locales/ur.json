@@ -78,6 +78,7 @@
     "import": "درآمد",
     "cancel": "منسوخ",
     "importFailed": "nsec درآمد نہیں ہو سکا",
+    "invalidNsec": "یہ درست nsec نہیں ہے۔",
     "importReplaceConfirm": "درآمد اس ڈیوائس کی شناخت بدل دیتی ہے۔ صرف تب آگے بڑھیں جب موجودہ nsec محفوظ کر لیا ہو۔",
     "passwordTitle": "پاس ورڈ تحفظ",
     "passwordHint": "اختیاری۔ پاس ورڈ کے ساتھ آپ کا nsec IndexedDB میں AES-GCM کے مرموز متن کی صورت میں رہتا ہے (PBKDF2-HMAC-SHA256، 600,000 راؤنڈ)۔ پاس ورڈ، اور ان لاک کے بعد کی کلید، میموری میں رہتے ہیں۔ جب ٹیب 15 منٹ پس منظر میں رہے تو Brezn مقفل ہو جاتا ہے۔ پاس ورڈ کے بغیر nsec IndexedDB میں AES-GCM کے مرموز متن کی صورت میں رہتا ہے، اسی IndexedDB میں ناقابل استخراج لپیٹ کی کلید کے ساتھ۔ اس سائٹ پر اسکرپٹ اسے ڈیکرپٹ کر سکتا ہے۔",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "ناقابل رسائی • {{error}}",
     "statusAria": "ریلے کی حالت: {{state}}",
     "duplicate": "یہ ریلے پہلے سے فہرست میں ہے۔",
+    "invalidUrl": "درست ریلے URL درج کریں۔",
+    "needWss": "wss:// سے شروع ہونے والا مرموز ریلے URL استعمال کریں۔",
+    "emptyUrl": "ریلے URL درج کریں۔",
     "removeAskTitle": "ریلے ہٹائیں {{url}}",
     "removeAskBody": "کیا نئی شناخت بھی بنانی ہے؟",
     "removeAskLoss": "اس سے اس ڈیوائس پر nsec بدل جاتا ہے۔ براہ راست پیغامات تک رسائی ختم ہو جاتی ہے اور آپ اس شناخت سے پوسٹ شائع یا سنبھال نہیں سکتے۔ ریلے پر موجود پوسٹس پرانی شناخت کے تحت وہیں رہتی ہیں۔",
@@ -170,7 +174,13 @@
     "offline": "آف لائن - انٹرنیٹ کنکشن چیک کریں۔",
     "timeout": "وقت ختم - ریلے جواب نہیں دیتے۔ ریلے ترتیبات چیک کریں۔",
     "loadError": "گفتگوئیں لوڈ کرنے میں خرابی",
-    "empty": "ابھی کوئی گفتگو نہیں"
+    "empty": "ابھی کوئی گفتگو نہیں",
+    "startLabel": "نیا پیغام",
+    "startPlaceholder": "npub1…",
+    "start": "کھولیں",
+    "invalidTarget": "درست npub یا ہیکس پبکی درج کریں۔",
+    "cannotMessageSelf": "آپ خود کو پیغام نہیں بھیج سکتے۔",
+    "blockedTarget": "یہ صارف بلاک ہے۔"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "اپ لوڈ ناکام۔",
     "publishFailed": "اشاعت ناکام۔",
     "invalidGeohash": "غلط geohash۔",
+    "locationMissing": "شائع کرنے سے پہلے نقشے پر مقام منتخب کریں۔",
     "editGeohashAria": "Geohash میں ترمیم"
   },
   "feedArticle": {
-    "deleted": "حذف - ریلے تک پہنچ رہا ہے",
-    "deletedAria": "حذف شدہ پوسٹ",
     "openPost": "پوسٹ کھولیں",
     "sendReaction": "ردعمل بھیجیں",
     "sendReactionCount": "ردعمل بھیجیں ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "بلاک ناکام۔",
     "offlineBlock": "آف لائن - صارف کو بلاک نہیں کیا جا سکتا۔",
     "deleteFailed": "حذف کا ایونٹ ناکام۔",
-    "publishFailedFallback": "اشاعت ناکام۔"
+    "publishFailedFallback": "اشاعت ناکام۔",
+    "srTitle": "پوسٹ",
+    "copyLink": "لنک کاپی کریں",
+    "linkCopied": "لنک کاپی ہو گیا۔",
+    "linkCopyFailed": "لنک کاپی نہیں ہو سکا۔",
+    "cancel": "منسوخ"
   },
   "search": {
     "people": "لوگ",

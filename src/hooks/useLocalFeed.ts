@@ -16,8 +16,9 @@ import {
   FEED_AUTO_BACKFILL_MAX_ATTEMPTS,
   FEED_QUERY_LIMIT,
   FEED_SUBSCRIPTION_BATCH_MAX_MS,
+  FEED_IN_MEMORY_MAX,
 } from '../lib/constants'
-import { mergeFeedIncoming } from '../lib/feedBatchMerge'
+import { capFeedEvents, countNewlyMergedFeedEvents, mergeFeedIncoming } from '../lib/feedBatchMerge'
 import {
   buildFeedGeoFilters,
   buildFollowedAuthorsFilters,
@@ -31,10 +32,10 @@ import {
   isValidNip52CalendarEvent,
   nip52CalendarMatchesQueryCells,
   nip52SearchBlob,
-  upsertFeedEvents,
 } from '../lib/nip52'
 import { isReplyNote } from '../lib/nostrUtils'
 import { i18n } from '../i18n/i18n'
+import { runOnEoseUnlessClosed } from '../lib/relayEose'
 
 /** Kind-1 root, or a calendar event in this geo/follow window. Null drops the event. */
 function feedIncomingKind(
@@ -115,9 +116,13 @@ export function useLocalFeed(params: {
   const unsubRef = useRef<null | (() => void)>(null)
   const eventsRef = useRef(events)
   eventsRef.current = events
+  const feedCapRef = useRef(FEED_IN_MEMORY_MAX)
   /** Next `until` when the relay returns only duplicates / empty page. */
   const loadMoreCursorRef = useRef<number | null>(null)
   const loadMoreQueueRef = useRef<Promise<unknown>>(Promise.resolve())
+  const feedEpochRef = useRef(0)
+  const loadMoreCancelRef = useRef<(() => void) | null>(null)
+  const locationReqRef = useRef(0)
   const autoBackfillRef = useRef<{ key: string; attempts: number }>({ key: '', attempts: 0 })
   const viewerGeo5Ref = useRef<string | null>(viewerGeo5)
   viewerGeo5Ref.current = viewerGeo5
@@ -173,6 +178,8 @@ export function useLocalFeed(params: {
     const relaysChanged =
       JSON.stringify([...currentRelays].sort()) !== JSON.stringify([...prevRelays].sort())
     if (relaysChanged && prevRelays.length > 0) {
+      eventsRef.current = []
+      feedCapRef.current = FEED_IN_MEMORY_MAX
       setEvents([])
       loadMoreCursorRef.current = null
       setFeedState({ kind: 'loading' })
@@ -183,6 +190,8 @@ export function useLocalFeed(params: {
   }, [client])
 
   function setLocalQueryFromGeo5(geo5: string, len: number) {
+    eventsRef.current = []
+    feedCapRef.current = FEED_IN_MEMORY_MAX
     setEvents([])
     loadMoreCursorRef.current = null
     if (len === 0) {
@@ -224,7 +233,9 @@ export function useLocalFeed(params: {
       if (!savedBeforeRequest) {
         setFeedState({ kind: 'need-location' })
       }
+      const req = ++locationReqRef.current
       const pos = await getBrowserLocation()
+      if (req !== locationReqRef.current) return
       const geo5 = encodeGeohash(pos, GEOHASH_LEN_MAX_UI)
       applyGeo5AsLocation(geo5)
       grantDiskPersistenceAndFlushState(client)
@@ -246,6 +257,7 @@ export function useLocalFeed(params: {
     geo5: string,
     opts?: { grantStorageConsent?: boolean; persistGeo?: boolean },
   ): void {
+    locationReqRef.current += 1
     applyGeo5AsLocation(geo5, { persistGeo: opts?.persistGeo })
     if (opts?.grantStorageConsent) {
       grantDiskPersistenceAndFlushState(client)
@@ -267,7 +279,12 @@ export function useLocalFeed(params: {
       return
     }
     unsubRef.current?.()
+    feedEpochRef.current += 1
+    loadMoreCancelRef.current?.()
+    loadMoreCancelRef.current = null
 
+    eventsRef.current = []
+    feedCapRef.current = FEED_IN_MEMORY_MAX
     setEvents([])
     loadMoreCursorRef.current = null
     setFeedState({ kind: 'loading' })
@@ -326,14 +343,17 @@ export function useLocalFeed(params: {
       eventCount += counted
       if (prevCount === 0 && counted > 0) setFeedState({ kind: 'live' })
 
-      setEvents((prev) =>
+      const next = capFeedEvents(
         filterFeedEventsByQuery(
-          mergeFeedIncoming(prev, batch),
+          mergeFeedIncoming(eventsRef.current, batch),
           queryGeohash,
           geohashLength,
           followedSetRef.current,
         ),
+        feedCapRef.current,
       )
+      eventsRef.current = next
+      setEvents(next)
     }
 
     const scheduleFlush = () => {
@@ -362,15 +382,26 @@ export function useLocalFeed(params: {
       pendingBatch.push(evt)
       scheduleFlush()
     }
-    const onEose = () => {
-      if (cancelled) return
-      didEose = true
-      setFeedState({ kind: 'live' })
-    }
-    const onClose = (reasons: string[]) => {
-      if (cancelled) return
-      setLastCloseReasons(reasons)
-      if (!didEose) setInitialTimedOut(true)
+    const makeFeedHandlers = () => {
+      let closed = false
+      return {
+        onevent: onEvent,
+        oneose: () => {
+          runOnEoseUnlessClosed(
+            () => cancelled || closed,
+            () => {
+              didEose = true
+              setFeedState({ kind: 'live' })
+            },
+          )
+        },
+        onclose: (reasons: string[]) => {
+          closed = true
+          if (cancelled) return
+          setLastCloseReasons(reasons)
+          if (!didEose) setInitialTimedOut(true)
+        },
+      }
     }
 
     const feedFilterBase = {
@@ -383,18 +414,10 @@ export function useLocalFeed(params: {
       feedFilterBase,
     )
     const followFilters = buildFollowedAuthorsFilters([...followedSetRef.current], feedFilterBase)
-    const unsubGeo = client.subscribeGrouped(
-      geoFilters,
-      { onevent: onEvent, oneose: onEose, onclose: onClose },
-      'feed',
-    )
+    const unsubGeo = client.subscribeGrouped(geoFilters, makeFeedHandlers(), 'feed')
     const unsubFollow =
       followFilters.length > 0
-        ? client.subscribeGrouped(
-            followFilters,
-            { onevent: onEvent, oneose: onEose, onclose: onClose },
-            'feed-follow',
-          )
+        ? client.subscribeGrouped(followFilters, makeFeedHandlers(), 'feed-follow')
         : () => {}
     unsubRef.current = () => {
       unsubGeo()
@@ -451,18 +474,47 @@ export function useLocalFeed(params: {
     const kindsLoadMore = [...ROOT_FEED_EVENT_KINDS]
 
     return new Promise<LoadMorePageResult>((resolve) => {
+      const epoch = feedEpochRef.current
       let settled = false
       let timeoutId = 0
+      let rafFlushId: number | null = null
 
       let batchRelayCount = 0
       let batchMinCreated: number | null = null
 
       const unsubs: (() => void)[] = []
+      const pendingBatch: Event[] = []
+      let addedCount = 0
 
-      const finish = (n: number) => {
+      const flushPending = () => {
+        if (rafFlushId != null) {
+          cancelAnimationFrame(rafFlushId)
+          rafFlushId = null
+        }
+        if (pendingBatch.length === 0) return
+        if (epoch !== feedEpochRef.current) {
+          pendingBatch.length = 0
+          return
+        }
+        const batch = pendingBatch.splice(0, pendingBatch.length)
+        const prev = eventsRef.current
+        const next = filterFeedEventsByQuery(
+          mergeFeedIncoming(prev, batch),
+          queryGeohash,
+          geohashLength,
+          followedSetRef.current,
+        )
+        addedCount += countNewlyMergedFeedEvents(prev, next)
+        feedCapRef.current = Math.max(feedCapRef.current, next.length)
+        eventsRef.current = next
+        setEvents(next)
+      }
+
+      const finish = () => {
         if (settled) return
         settled = true
         window.clearTimeout(timeoutId)
+        flushPending()
         for (const u of unsubs) {
           try {
             u()
@@ -470,32 +522,39 @@ export function useLocalFeed(params: {
             /* ignore */
           }
         }
+        if (loadMoreCancelRef.current === cancel) loadMoreCancelRef.current = null
         setIsLoadingMore(false)
+        if (epoch !== feedEpochRef.current) {
+          resolve({ added: 0, canLoadOlder: false })
+          return
+        }
         const listAfter = eventsRef.current
         const feedLo = listAfter.length ? Math.min(...listAfter.map((e) => e.created_at)) : oldest
         const feedHi = listAfter.length ? Math.max(...listAfter.map((e) => e.created_at)) : oldest
         loadMoreCursorRef.current =
-          n > 0
+          addedCount > 0
             ? null
             : computeNextUntilCursor({
-                mergedNewCount: n,
+                mergedNewCount: addedCount,
                 requestUntil: until,
                 batchRelayCount,
                 batchMinCreated,
                 feedOldestCreated: feedLo,
                 feedNewestCreated: feedHi,
               })
-        const canLoadOlder = n > 0 || loadMoreCursorRef.current !== null
-        resolve({ added: n, canLoadOlder })
+        const canLoadOlder = addedCount > 0 || loadMoreCursorRef.current !== null
+        resolve({ added: addedCount, canLoadOlder })
       }
 
+      const cancel = () => finish()
+
       setIsLoadingMore(true)
-      // Count here; React state from setEvents can lag behind relay callbacks until flush.
-      let newEventCount = 0
       const relayRootIdsThisBatch = new Set<string>()
       const timeoutMs = 15_000
+      let pendingGroups = 0
 
       const onEventLoadMore = (evt: Event) => {
+        if (epoch !== feedEpochRef.current) return
         const incoming = feedIncomingKind(evt, followedSetRef.current, queryCellsCalendar)
         if (!incoming) return
         if (incoming === 'note') {
@@ -508,26 +567,23 @@ export function useLocalFeed(params: {
         batchMinCreated =
           batchMinCreated === null ? evt.created_at : Math.min(batchMinCreated, evt.created_at)
 
-        newEventCount++
-        setEvents((prev) => {
-          const merged =
-            evt.kind === NOSTR_KINDS.note
-              ? prev.some((e) => e.id === evt.id)
-                ? prev
-                : [evt, ...prev]
-              : upsertFeedEvents(prev, evt)
-          return filterFeedEventsByQuery(
-            merged,
-            queryGeohash,
-            geohashLength,
-            followedSetRef.current,
-          )
-        })
+        pendingBatch.push(evt)
+        if (rafFlushId == null) {
+          rafFlushId = requestAnimationFrame(() => {
+            rafFlushId = null
+            flushPending()
+          })
+        }
       }
 
-      const markDone = () => {
-        window.clearTimeout(timeoutId)
-        finish(newEventCount)
+      const makeGroupDone = () => {
+        let done = false
+        return () => {
+          if (done) return
+          done = true
+          pendingGroups -= 1
+          if (pendingGroups <= 0) finish()
+        }
       }
 
       const loadMoreBase = {
@@ -535,34 +591,38 @@ export function useLocalFeed(params: {
         limit: FEED_QUERY_LIMIT,
         until,
       }
+      const followLoadMore = buildFollowedAuthorsFilters([...followedSetRef.current], loadMoreBase)
+      pendingGroups = followLoadMore.length > 0 ? 2 : 1
+      const geoDone = makeGroupDone()
       unsubs.push(
         client.subscribeGrouped(
           buildFeedGeoFilters(viewerGeo5 ?? queryGeohash, geohashLength, loadMoreBase),
           {
             onevent: onEventLoadMore,
-            oneose: markDone,
-            onclose: markDone,
+            oneose: geoDone,
+            onclose: geoDone,
           },
           'feed',
         ),
       )
-      const followLoadMore = buildFollowedAuthorsFilters([...followedSetRef.current], loadMoreBase)
       if (followLoadMore.length > 0) {
+        const followDone = makeGroupDone()
         unsubs.push(
           client.subscribeGrouped(
             followLoadMore,
             {
               onevent: onEventLoadMore,
-              oneose: markDone,
-              onclose: markDone,
+              oneose: followDone,
+              onclose: followDone,
             },
             'feed-follow',
           ),
         )
       }
 
+      loadMoreCancelRef.current = cancel
       timeoutId = window.setTimeout(() => {
-        for (const u of unsubs) u()
+        finish()
       }, timeoutMs)
     })
   }
@@ -620,7 +680,6 @@ export function useLocalFeed(params: {
     lastCloseReasons,
     isLoadingMore,
     loadMore,
-    loadMorePage,
     applyGeohashLength,
   }
 }

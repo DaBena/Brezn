@@ -78,6 +78,7 @@
     "import": "استيراد",
     "cancel": "إلغاء",
     "importFailed": "فشل استيراد nsec",
+    "invalidNsec": "هذا ليس nsec صالحًا.",
     "importReplaceConfirm": "الاستيراد يستبدل الهوية على هذا الجهاز. تابع فقط إذا حفظت nsec الحالي.",
     "passwordTitle": "حماية بكلمة مرور",
     "passwordHint": "اختياري. مع كلمة مرور، يوجد nsec الخاص بك في IndexedDB كنص مُعمّى AES-GCM (PBKDF2-HMAC-SHA256، 600٬000 جولة). كلمة المرور، والمفتاح بعد الفتح، يوجدان في الذاكرة. يقفل Brezn عندما يبقى التبويب في الخلفية لمدة 15 دقيقة. من دون كلمة مرور، يوجد nsec في IndexedDB كنص مُعمّى AES-GCM، مع مفتاح لف غير قابل للاستخراج في IndexedDB نفسه. يمكن لسكريبت على هذا الموقع فك تشفيره.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "غير متاح • {{error}}",
     "statusAria": "حالة المرحّل: {{state}}",
     "duplicate": "هذا المرحّل موجود بالفعل في قائمتك.",
+    "invalidUrl": "يرجى إدخال رابط مرحّل صالح.",
+    "needWss": "استخدم رابط مرحّل مشفّر يبدأ بـ wss://.",
+    "emptyUrl": "يرجى إدخال رابط المرحّل.",
     "removeAskTitle": "إزالة المرحّل {{url}}",
     "removeAskBody": "هل تريد أيضًا إنشاء هوية جديدة؟",
     "removeKeepKeys": "لا",
@@ -170,7 +174,13 @@
     "offline": "دون اتصال - تحقق من الشبكة.",
     "timeout": "انتهت المهلة - لا استجابة من المرحّلات.",
     "loadError": "فشل تحميل المحادثات",
-    "empty": "لا محادثات بعد"
+    "empty": "لا محادثات بعد",
+    "startLabel": "رسالة جديدة",
+    "startPlaceholder": "npub1…",
+    "start": "فتح",
+    "invalidTarget": "يرجى إدخال npub صالح أو مفتاح عام hex.",
+    "cannotMessageSelf": "لا يمكنك مراسلة نفسك.",
+    "blockedTarget": "هذا المستخدم محظور."
   },
   "dm": {
     "titlePrefix": "رسالة:",
@@ -212,11 +222,10 @@
     "uploadFailed": "فشل الرفع.",
     "publishFailed": "فشل النشر.",
     "invalidGeohash": "Geohash غير صالح.",
+    "locationMissing": "اختر موقعًا على الخريطة قبل النشر.",
     "editGeohashAria": "تعديل geohash"
   },
   "feedArticle": {
-    "deleted": "محذوف - يجري تعميمه على المرحّلات",
-    "deletedAria": "منشور محذوف",
     "openPost": "فتح المنشور",
     "sendReaction": "تفاعل",
     "sendReactionCount": "تفاعل ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "فشل الحظر.",
     "offlineBlock": "دون اتصال - لا يمكن حظر المستخدم.",
     "deleteFailed": "فشل إرسال حدث الحذف.",
-    "publishFailedFallback": "فشل النشر."
+    "publishFailedFallback": "فشل النشر.",
+    "srTitle": "منشور",
+    "copyLink": "نسخ الرابط",
+    "linkCopied": "تم نسخ الرابط.",
+    "linkCopyFailed": "تعذّر نسخ الرابط.",
+    "cancel": "إلغاء"
   },
   "profileSheet": {
     "openPictureAria": "فتح صورة الملف",

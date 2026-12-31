@@ -78,6 +78,7 @@
     "import": "Importuj",
     "cancel": "Anuluj",
     "importFailed": "Nie udało się zaimportować nsec",
+    "invalidNsec": "To nie jest prawidłowy nsec.",
     "importReplaceConfirm": "Import zastępuje tożsamość na tym urządzeniu. Kontynuuj tylko, jeśli zapisano obecne nsec.",
     "passwordTitle": "Ochrona hasłem",
     "passwordHint": "Opcjonalnie. Z hasłem twój nsec leży w IndexedDB jako szyfrogram AES-GCM (PBKDF2-HMAC-SHA256, 600 000 rund). Hasło, a po odblokowaniu także klucz, leżą w pamięci. Brezn blokuje się, gdy karta pozostaje w tle przez 15 minut. Bez hasła nsec leży w IndexedDB jako szyfrogram AES-GCM, z nieekstrahowalnym kluczem opakowania w tym samym IndexedDB. Skrypt na tej stronie może go odszyfrować.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "nieosiągalny • {{error}}",
     "statusAria": "Status relay’a: {{state}}",
     "duplicate": "To relay jest już na liście.",
+    "invalidUrl": "Wpisz prawidłowy URL relay.",
+    "needWss": "Użyj szyfrowanego URL relay zaczynającego się od wss://.",
+    "emptyUrl": "Wpisz URL relay.",
     "removeAskTitle": "Usuń relay {{url}}",
     "removeAskBody": "Czy chcesz też wygenerować nową tożsamość?",
     "removeKeepKeys": "Nie",
@@ -170,7 +174,13 @@
     "offline": "Offline - sprawdź połączenie z internetem.",
     "timeout": "Upłynął czas - relay’e nie odpowiadają. Sprawdź ustawienia relay’ów.",
     "loadError": "Nie udało się wczytać rozmów",
-    "empty": "Brak rozmów"
+    "empty": "Brak rozmów",
+    "startLabel": "Nowa wiadomość",
+    "startPlaceholder": "npub1…",
+    "start": "Otwórz",
+    "invalidTarget": "Wpisz prawidłowy npub lub hex pubkey.",
+    "cannotMessageSelf": "Nie możesz wysłać wiadomości do siebie.",
+    "blockedTarget": "Ten użytkownik jest zablokowany."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Przesyłanie nie powiodło się.",
     "publishFailed": "Publikacja nie powiodła się.",
     "invalidGeohash": "Nieprawidłowy geohash.",
+    "locationMissing": "Wybierz lokalizację na mapie przed publikacją.",
     "editGeohashAria": "Edytuj geohash"
   },
   "feedArticle": {
-    "deleted": "Usunięto - propagacja do relay’ów",
-    "deletedAria": "Usunięty post",
     "openPost": "Otwórz post",
     "sendReaction": "Wyślij reakcję",
     "sendReactionCount": "Wyślij reakcję ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blokada nieudana.",
     "offlineBlock": "Offline - nie można zablokować użytkownika.",
     "deleteFailed": "Usuwanie nieudane.",
-    "publishFailedFallback": "Publikacja nieudana."
+    "publishFailedFallback": "Publikacja nieudana.",
+    "srTitle": "Post",
+    "copyLink": "Kopiuj link",
+    "linkCopied": "Skopiowano link.",
+    "linkCopyFailed": "Nie udało się skopiować linku.",
+    "cancel": "Anuluj"
   },
   "profileSheet": {
     "openPictureAria": "Otwórz zdjęcie profilowe",

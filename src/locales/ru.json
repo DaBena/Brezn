@@ -78,6 +78,7 @@
     "import": "Импорт",
     "cancel": "Отмена",
     "importFailed": "Не удалось импортировать nsec",
+    "invalidNsec": "Это недействительный nsec.",
     "importReplaceConfirm": "Импорт заменит личность на этом устройстве. Продолжайте, только если сохранили текущий nsec.",
     "passwordTitle": "Защита паролем",
     "passwordHint": "Необязательно. С паролем ваш nsec лежит в IndexedDB как шифртекст AES-GCM (PBKDF2-HMAC-SHA256, 600 000 раундов). Пароль, а после разблокировки и ключ, лежат в памяти. Brezn блокируется, когда вкладка остаётся в фоне 15 минут. Без пароля nsec лежит в IndexedDB как шифртекст AES-GCM, с неизвлекаемым ключом обёртки в том же IndexedDB. Скрипт на этом сайте может его расшифровать.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "недоступно • {{error}}",
     "statusAria": "Статус реле: {{state}}",
     "duplicate": "Это реле уже в списке.",
+    "invalidUrl": "Введите действительный URL реле.",
+    "needWss": "Используйте зашифрованный URL реле, начинающийся с wss://.",
+    "emptyUrl": "Введите URL реле.",
     "removeAskTitle": "Удалить реле {{url}}",
     "removeAskBody": "Также сгенерировать новую личность?",
     "removeKeepKeys": "Нет",
@@ -170,7 +174,13 @@
     "offline": "Офлайн - проверьте сеть.",
     "timeout": "Таймаут - реле не отвечают. Проверьте настройки реле.",
     "loadError": "Ошибка загрузки чатов",
-    "empty": "Чатов пока нет"
+    "empty": "Чатов пока нет",
+    "startLabel": "Новое сообщение",
+    "startPlaceholder": "npub1…",
+    "start": "Открыть",
+    "invalidTarget": "Введите действительный npub или hex pubkey.",
+    "cannotMessageSelf": "Нельзя отправить сообщение самому себе.",
+    "blockedTarget": "Этот пользователь заблокирован."
   },
   "dm": {
     "titlePrefix": "ЛС:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Ошибка загрузки.",
     "publishFailed": "Ошибка публикации.",
     "invalidGeohash": "Неверный geohash.",
+    "locationMissing": "Перед публикацией выберите место на карте.",
     "editGeohashAria": "Изменить geohash"
   },
   "feedArticle": {
-    "deleted": "Удалено — рассылается на реле",
-    "deletedAria": "Удалённый пост",
     "openPost": "Открыть пост",
     "sendReaction": "Реакция",
     "sendReactionCount": "Реакция ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Не удалось заблокировать.",
     "offlineBlock": "Офлайн - нельзя заблокировать пользователя.",
     "deleteFailed": "Удаление не удалось.",
-    "publishFailedFallback": "Не удалось опубликовать."
+    "publishFailedFallback": "Не удалось опубликовать.",
+    "srTitle": "Пост",
+    "copyLink": "Копировать ссылку",
+    "linkCopied": "Ссылка скопирована.",
+    "linkCopyFailed": "Не удалось скопировать ссылку.",
+    "cancel": "Отмена"
   },
   "profileSheet": {
     "openPictureAria": "Открыть аватар",

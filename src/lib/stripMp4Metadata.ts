@@ -198,7 +198,7 @@ export async function stripMp4ContainerMetadata(file: File): Promise<File> {
   }
 
   const buffer = await file.arrayBuffer()
-  const bytes = new Uint8Array(buffer.slice(0))
+  const bytes = new Uint8Array(buffer)
   if (!looksLikeIsoBmff(bytes)) {
     throw new Error('Not an MP4/MOV container')
   }

@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import type { BreznNostrClient } from '../../lib/nostrClient'
 import { compressImage, uploadMediaFile } from '../../lib/mediaUpload'
 import { profilePictureImageSrc } from '../../lib/urls'
+import { ProfileAvatar } from '../ProfileAvatar'
 
 const PROFILE_ABOUT_MAX_LENGTH = 5000
 
@@ -50,10 +51,12 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
 
   // Load profile on mount
   useEffect(() => {
+    let cancelled = false
     setProfileLoading(true)
     client
       .getMyProfile()
       .then((profile) => {
+        if (cancelled) return
         const name = profile?.name ?? ''
         const picture = profile?.picture ?? ''
         const about = profile?.about ?? ''
@@ -64,6 +67,7 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
         setProfileLoading(false)
       })
       .catch(() => {
+        if (cancelled) return
         initialProfileRef.current = { name: '', picture: '', about: '' }
         setProfileName('')
         setProfilePicture('')
@@ -72,6 +76,9 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
         // Don't notify parent on error - let it keep its current state
         // The parent will see empty values when user explicitly saves
       })
+    return () => {
+      cancelled = true
+    }
   }, [client])
 
   // Parent sync while editing is handled by the effect above (profileName / picture / about).
@@ -122,45 +129,12 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
               {t('profileSettings.picture')}
             </label>
             <div className="flex items-center gap-3">
-              {safeProfilePictureSrc ? (
-                <img
-                  src={safeProfilePictureSrc}
-                  alt={t('profileSettings.pictureAlt')}
-                  referrerPolicy="no-referrer"
-                  className="h-16 w-16 shrink-0 rounded-full border border-brezn-border bg-brezn-panel object-cover"
-                  onError={(e) => {
-                    // Replace image with placeholder icon on error
-                    const target = e.currentTarget
-                    const parent = target.parentElement
-                    if (parent) {
-                      target.style.display = 'none'
-                      const placeholder = document.createElement('div')
-                      placeholder.className =
-                        'h-16 w-16 shrink-0 rounded-full border border-brezn-border bg-brezn-panel flex items-center justify-center'
-                      placeholder.innerHTML =
-                        '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-brezn-text"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>'
-                      parent.appendChild(placeholder)
-                    }
-                  }}
-                />
-              ) : (
-                <div className="h-16 w-16 shrink-0 rounded-full border border-brezn-border bg-brezn-panel flex items-center justify-center">
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="32"
-                    height="32"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="text-brezn-text"
-                  >
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                </div>
-              )}
+              <ProfileAvatar
+                src={safeProfilePictureSrc}
+                className="h-16 w-16 shrink-0 rounded-full border border-brezn-border bg-brezn-panel"
+                iconSize={32}
+                alt={t('profileSettings.pictureAlt')}
+              />
               <div className="flex-1">
                 <input
                   id={profileFileInputId}
@@ -261,7 +235,12 @@ export function ProfileSettings({ client, mediaEndpoint, onProfileChange }: Prof
                       setProfileSaving(true)
                       setProfileMsg(null)
                       try {
-                        await client.updateProfile({ name: '', picture: '', about: '' })
+                        await client.updateProfile({
+                          name: '',
+                          displayName: '',
+                          picture: '',
+                          about: '',
+                        })
                         setProfileName('')
                         setProfilePicture('')
                         setProfileAbout('')

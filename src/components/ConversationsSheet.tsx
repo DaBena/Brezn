@@ -6,6 +6,8 @@ import { GET_CONVERSATIONS_UI_TIMEOUT_MS } from '../lib/constants'
 import type { BreznNostrClient, Conversation } from '../lib/nostrClient'
 import { contentMatchesMutedTerms } from '../lib/moderation'
 import { shortNpub } from '../lib/nostrUtils'
+import { parseSearchTargetPubkey } from '../lib/nip50Search'
+import { buttonBase } from '../lib/buttonStyles'
 import { Sheet } from './Sheet'
 import { DMSheet } from './DMSheet'
 
@@ -49,11 +51,16 @@ export function ConversationsSheet(props: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedPubkey, setSelectedPubkey] = useState<string | null>(null)
+  const [startTarget, setStartTarget] = useState('')
+  const [startError, setStartError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
+    let cancelled = false
+    const abort = new AbortController()
     // Avoid synchronous setState inside effect body (lint rule).
     Promise.resolve().then(() => {
+      if (cancelled) return
       setLoading(true)
       setError(null)
       setConversations([])
@@ -63,10 +70,14 @@ export function ConversationsSheet(props: {
     // Check if browser reports offline
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       Promise.resolve().then(() => {
+        if (cancelled) return
         setError(t('chat.offline'))
         setLoading(false)
       })
-      return
+      return () => {
+        cancelled = true
+        abort.abort()
+      }
     }
 
     let uiTimeout: ReturnType<typeof setTimeout> | undefined
@@ -78,30 +89,39 @@ export function ConversationsSheet(props: {
     }
 
     uiTimeout = setTimeout(() => {
+      if (cancelled) return
       setError(t('chat.timeout'))
       setLoading(false)
     }, GET_CONVERSATIONS_UI_TIMEOUT_MS)
 
     client
       .getConversations({
+        signal: abort.signal,
         onProgress: (convos) => {
+          if (cancelled) return
           clearUiTimeout()
           setConversations(convos)
           setLoading(false)
         },
       })
       .then((convos) => {
+        if (cancelled) return
         clearUiTimeout()
         setConversations(convos)
         setLoading(false)
       })
       .catch((err) => {
+        if (cancelled) return
         clearUiTimeout()
         setError(err instanceof Error ? err.message : t('chat.loadError'))
         setLoading(false)
       })
 
-    return () => clearUiTimeout()
+    return () => {
+      cancelled = true
+      abort.abort()
+      clearUiTimeout()
+    }
   }, [open, client, t])
 
   const blockedSet = useMemo(
@@ -117,6 +137,57 @@ export function ConversationsSheet(props: {
   return (
     <>
       <Sheet open={open && !selectedPubkey} title={t('chat.title')} onClose={onClose}>
+        <form
+          className="mt-4 space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const pubkey = parseSearchTargetPubkey(startTarget)
+            if (!pubkey) {
+              setStartError(t('chat.invalidTarget'))
+              return
+            }
+            if (pubkey === client.getPublicIdentity().pubkey.toLowerCase()) {
+              setStartError(t('chat.cannotMessageSelf'))
+              return
+            }
+            if (blockedPubkeys.includes(pubkey)) {
+              setStartError(t('chat.blockedTarget'))
+              return
+            }
+            setStartError(null)
+            setSelectedPubkey(pubkey)
+          }}
+        >
+          <label
+            className="block text-xs font-semibold text-brezn-muted"
+            htmlFor="chat-start-target"
+          >
+            {t('chat.startLabel')}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="chat-start-target"
+              value={startTarget}
+              onChange={(e) => {
+                setStartTarget(e.target.value)
+                setStartError(null)
+              }}
+              placeholder={t('chat.startPlaceholder')}
+              className="min-w-0 flex-1 rounded-lg border border-brezn-text bg-brezn-bg px-2.5 py-1.5 font-mono text-sm outline-none"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button
+              type="submit"
+              disabled={!startTarget.trim()}
+              className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
+            >
+              {t('chat.start')}
+            </button>
+          </div>
+          {startError ? <p className="text-xs text-brezn-error">{startError}</p> : null}
+        </form>
         <div className="mt-4 space-y-2">
           {loading ? (
             <div className="text-center text-sm text-brezn-muted py-8">{t('chat.loading')}</div>

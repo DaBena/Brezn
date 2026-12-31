@@ -78,6 +78,7 @@
     "import": "ייבוא",
     "cancel": "ביטול",
     "importFailed": "ייבוא nsec נכשל",
+    "invalidNsec": "זה לא nsec תקין.",
     "importReplaceConfirm": "הייבוא מחליף את הזהות במכשיר הזה. המשיכו רק אם שמרתם את ה-nsec הנוכחי.",
     "passwordTitle": "הגנה בסיסמה",
     "passwordHint": "אופציונלי. עם סיסמה, ה-nsec שלך נמצא ב-IndexedDB כטקסט מוצפן AES-GCM (PBKDF2-HMAC-SHA256, 600,000 סבבים). הסיסמה, והמפתח לאחר הפתיחה, נמצאים בזיכרון. Brezn ננעלת כשהלשונית נשארת ברקע במשך 15 דקות. בלי סיסמה, ה-nsec נמצא ב-IndexedDB כטקסט מוצפן AES-GCM, עם מפתח עטיפה בלתי ניתן לחילוץ באותו IndexedDB. סקריפט באתר זה יכול לפענח אותו.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "לא נגיש • {{error}}",
     "statusAria": "מצב relay: {{state}}",
     "duplicate": "relay זה כבר ברשימה.",
+    "invalidUrl": "הזן/י כתובת relay תקינה.",
+    "needWss": "השתמש/י בכתובת relay מוצפנת שמתחילה ב-wss://.",
+    "emptyUrl": "הזן/י כתובת relay.",
     "removeAskTitle": "הסר ממסר {{url}}",
     "removeAskBody": "ליצור גם זהות חדשה?",
     "removeKeepKeys": "לא",
@@ -170,7 +174,13 @@
     "offline": "לא מקוון - בדוק/י חיבור.",
     "timeout": "פג זמן - relay לא מגיב. בדוק/י הגדרות relay.",
     "loadError": "שגיאה בטעינת שיחות",
-    "empty": "עדיין אין שיחות"
+    "empty": "עדיין אין שיחות",
+    "startLabel": "הודעה חדשה",
+    "startPlaceholder": "npub1…",
+    "start": "פתיחה",
+    "invalidTarget": "הזן/י npub תקין או pubkey hex.",
+    "cannotMessageSelf": "אי אפשר לשלוח הודעה לעצמך.",
+    "blockedTarget": "משתמש זה חסום."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "העלאה נכשלה.",
     "publishFailed": "פרסום נכשל.",
     "invalidGeohash": "Geohash לא תקין.",
+    "locationMissing": "בחרו מיקום במפה לפני הפרסום.",
     "editGeohashAria": "ערוך geohash"
   },
   "feedArticle": {
-    "deleted": "נמחק - מתפשט ל-relay",
-    "deletedAria": "פוסט שנמחק",
     "openPost": "פתיחת פוסט",
     "sendReaction": "שליחת ריאקציה",
     "sendReactionCount": "שליחת ריאקציה ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "החסימה נכשלה.",
     "offlineBlock": "לא מקוון - לא ניתן לחסום.",
     "deleteFailed": "אירוע מחיקה נכשל.",
-    "publishFailedFallback": "פרסום נכשל."
+    "publishFailedFallback": "פרסום נכשל.",
+    "srTitle": "פוסט",
+    "copyLink": "העתקת קישור",
+    "linkCopied": "הקישור הועתק.",
+    "linkCopyFailed": "לא ניתן היה להעתיק את הקישור.",
+    "cancel": "ביטול"
   },
   "profileSheet": {
     "openPictureAria": "פתיחת תמונת פרופיל",

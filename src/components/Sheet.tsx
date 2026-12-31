@@ -27,10 +27,10 @@ export function Sheet(props: {
   open: boolean
   title?: string
   titleElement?: ReactNode
+  /** Accessible dialog name when the visible header is a control, not a title. */
+  ariaLabel?: string
   /** Shown in the header row, left column (e.g. toolbar controls). Close stays on the right. */
   headerStart?: ReactNode
-  /** Shown in the header row, centered between left content and the close button. */
-  headerCenter?: ReactNode
   /** Shown in the header row to the left of the close button (e.g. composer media). */
   headerEnd?: ReactNode
   onClose: () => void
@@ -48,8 +48,8 @@ export function Sheet(props: {
     open,
     title,
     titleElement,
+    ariaLabel,
     headerStart,
-    headerCenter,
     headerEnd,
     onClose,
     children,
@@ -337,7 +337,8 @@ export function Sheet(props: {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={ariaLabel ? undefined : titleId}
+        aria-label={ariaLabel}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -356,14 +357,12 @@ export function Sheet(props: {
         <div
           ref={headerRef}
           className={
-            headerStart != null || headerCenter != null || headerEnd != null
-              ? headerCenter != null
-                ? 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2'
-                : 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2'
+            headerStart != null || headerEnd != null
+              ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2'
               : 'flex items-center justify-between'
           }
         >
-          {headerStart != null || headerCenter != null || headerEnd != null ? (
+          {headerStart != null || headerEnd != null ? (
             <>
               <div className="flex min-w-0 items-center justify-self-start gap-2">
                 {titleElement ? (
@@ -375,9 +374,6 @@ export function Sheet(props: {
                 ) : null}
                 {headerStart}
               </div>
-              {headerCenter != null ? (
-                <div className="flex justify-self-center">{headerCenter}</div>
-              ) : null}
               <div className="flex items-center justify-end justify-self-end gap-8">
                 {headerEnd}
                 {dismissible ? (

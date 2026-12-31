@@ -78,6 +78,7 @@
     "import": "Importeren",
     "cancel": "Annuleren",
     "importFailed": "nsec importeren mislukt",
+    "invalidNsec": "Dit is geen geldige nsec.",
     "importReplaceConfirm": "Importeren vervangt de identiteit op dit apparaat. Ga alleen verder als je de huidige nsec hebt bewaard.",
     "passwordTitle": "Wachtwoordbeveiliging",
     "passwordHint": "Optioneel. Met een wachtwoord staat je nsec in IndexedDB als AES-GCM-cijfertekst (PBKDF2-HMAC-SHA256, 600.000 rondes). Het wachtwoord en de sleutel na ontgrendeling staan in het geheugen. Brezn vergrendelt wanneer het tabblad 15 minuten op de achtergrond blijft. Zonder wachtwoord staat de nsec in IndexedDB als AES-GCM-cijfertekst, met een niet-extraheerbare wikkelsleutel in dezelfde IndexedDB. Een script op deze site kan het ontsleutelen.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "onbereikbaar • {{error}}",
     "statusAria": "Relaystatus: {{state}}",
     "duplicate": "Deze relay staat al in je lijst.",
+    "invalidUrl": "Voer een geldige relay-URL in.",
+    "needWss": "Gebruik een versleutelde relay-URL die begint met wss://.",
+    "emptyUrl": "Voer een relay-URL in.",
     "removeAskTitle": "Relay {{url}} verwijderen",
     "removeAskBody": "Wil je ook een nieuwe identiteit genereren?",
     "removeKeepKeys": "Nee",
@@ -170,7 +174,13 @@
     "offline": "Offline - controleer je internetverbinding.",
     "timeout": "Time-out - relays reageren niet. Controleer je relay-instellingen.",
     "loadError": "Fout bij laden gesprekken",
-    "empty": "Nog geen gesprekken"
+    "empty": "Nog geen gesprekken",
+    "startLabel": "Nieuw bericht",
+    "startPlaceholder": "npub1…",
+    "start": "Openen",
+    "invalidTarget": "Voer een geldige npub of hex-pubkey in.",
+    "cannotMessageSelf": "Je kunt jezelf geen bericht sturen.",
+    "blockedTarget": "Deze gebruiker is geblokkeerd."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Upload mislukt.",
     "publishFailed": "Publiceren mislukt.",
     "invalidGeohash": "Ongeldige geohash.",
+    "locationMissing": "Kies een locatie op de kaart voordat je publiceert.",
     "editGeohashAria": "Geohash bewerken"
   },
   "feedArticle": {
-    "deleted": "Verwijderd - verspreiden naar relays",
-    "deletedAria": "Verwijderde post",
     "openPost": "Post openen",
     "sendReaction": "Like sturen",
     "sendReactionCount": "Like sturen ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blokkeren mislukt.",
     "offlineBlock": "Offline - blokkeren niet mogelijk.",
     "deleteFailed": "Verwijdering mislukt.",
-    "publishFailedFallback": "Publiceren mislukt."
+    "publishFailedFallback": "Publiceren mislukt.",
+    "srTitle": "Post",
+    "copyLink": "Link kopiëren",
+    "linkCopied": "Link gekopieerd.",
+    "linkCopyFailed": "Link kon niet worden gekopieerd.",
+    "cancel": "Annuleren"
   },
   "profileSheet": {
     "openPictureAria": "Profielfoto openen",

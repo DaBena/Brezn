@@ -126,6 +126,7 @@ describe('nsec handling', () => {
 
       expect(lockIdentityVault()).toBe(true)
       expect(() => client.getPrivateIdentity()).toThrow()
+      await expect(client.publish({ kind: 1, content: 'locked', tags: [] })).rejects.toThrow()
       await unlockIdentityVault('correct-horse')
       expect(client.getPrivateIdentity().nsec).toBe(nsec)
       expect(JSON.stringify(localStorage.getItem(BREZN_APP_STATE_LS_KEY))).not.toContain(nsec)
@@ -182,6 +183,35 @@ describe('nsec handling', () => {
       expect(client.getPublicIdentity().pubkey).toBe(pubkey)
       expect(() => client.getPrivateIdentity()).toThrow(/nsec backup/i)
       expect(localStorage.getItem(BREZN_APP_STATE_LS_KEY)).not.toContain(skHex)
+    },
+  )
+
+  it.skipIf(typeof indexedDB === 'undefined')(
+    'persists device protection after disabling the password vault',
+    async () => {
+      const { grantBreznIndexedDbWrites } = await import('./storage')
+      grantBreznIndexedDbWrites()
+      const nsec = nip19.nsecEncode(generateSecretKey())
+
+      vi.resetModules()
+      const first = await import('./nostrClient')
+      await first.whenIdentityStorageSettled
+      const client = first.createNostrClient()
+      client.setIdentity(nsec)
+      await client.enablePasswordProtection('correct-horse')
+      client.setMutedTerms(['persist-after-vault'])
+      await client.disablePasswordProtection('correct-horse')
+      expect(client.getSkProtection()).toBe('device')
+      expect(client.getPrivateIdentity().nsec).toBe(nsec)
+
+      vi.resetModules()
+      const second = await import('./nostrClient')
+      await second.whenIdentityStorageSettled
+      const reloaded = second.createNostrClient()
+      expect(reloaded.getSkProtection()).toBe('device')
+      expect(reloaded.isSecretKeyLocked()).toBe(false)
+      expect(reloaded.getPrivateIdentity().nsec).toBe(nsec)
+      expect(reloaded.getMutedTerms()).toEqual(['persist-after-vault'])
     },
   )
 })

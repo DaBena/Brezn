@@ -45,7 +45,7 @@ Relays and media hosts see the connecting IP address. Built-in default relays an
 
 - `React` + `Vite`
 - `Tailwind CSS`
-- `@nostr-dev-kit/ndk`
+- `nostr-tools`
 - `vite-plugin-pwa`
 
 ## Development

@@ -78,6 +78,7 @@
     "import": "Importovat",
     "cancel": "Zrušit",
     "importFailed": "Import nsec se nezdařil",
+    "invalidNsec": "To není platný nsec.",
     "importReplaceConfirm": "Import nahradí identitu na tomto zařízení. Pokračujte jen tehdy, pokud máte současné nsec uložené.",
     "passwordTitle": "Ochrana heslem",
     "passwordHint": "Volitelné. S heslem leží tvůj nsec v IndexedDB jako šifrový text AES-GCM (PBKDF2-HMAC-SHA256, 600 000 kol). Heslo a po odemčení i klíč leží v paměti. Brezn se zamkne, když karta zůstane 15 minut na pozadí. Bez hesla leží nsec v IndexedDB jako šifrový text AES-GCM, s neextrahovatelným obalovacím klíčem ve stejném IndexedDB. Skript na tomto webu ho dokáže dešifrovat.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "nedostupný • {{error}}",
     "statusAria": "Stav relaye: {{state}}",
     "duplicate": "Tento relay už v seznamu je.",
+    "invalidUrl": "Zadej platnou URL relaye.",
+    "needWss": "Použij šifrovanou URL relaye, která začíná wss://.",
+    "emptyUrl": "Zadej URL relaye.",
     "removeAskTitle": "Odebrat relay {{url}}",
     "removeAskBody": "Chceš také vytvořit novou identitu?",
     "removeAskLoss": "Tím se na tomto zařízení nahradí nsec. Ztratíš přístup ke soukromým zprávám a už nebudeš moct publikovat ani spravovat příspěvky jako tato identita. Příspěvky už uložené na relayích tam zůstanou pod starou identitou.",
@@ -170,7 +174,13 @@
     "offline": "Offline - zkontroluj připojení k internetu.",
     "timeout": "Časový limit - relaye neodpovídají. Zkontroluj nastavení relayů.",
     "loadError": "Chyba při načítání konverzací",
-    "empty": "Zatím žádné konverzace"
+    "empty": "Zatím žádné konverzace",
+    "startLabel": "Nová zpráva",
+    "startPlaceholder": "npub1…",
+    "start": "Otevřít",
+    "invalidTarget": "Zadej platný npub nebo hex pubkey.",
+    "cannotMessageSelf": "Nemůžeš si poslat zprávu sám sobě.",
+    "blockedTarget": "Tento uživatel je zablokovaný."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Nahrávání selhalo.",
     "publishFailed": "Publikování selhalo.",
     "invalidGeohash": "Neplatný geohash.",
+    "locationMissing": "Před publikováním vyberte polohu na mapě.",
     "editGeohashAria": "Upravit geohash"
   },
   "feedArticle": {
-    "deleted": "Smazáno - šíří se na relaye",
-    "deletedAria": "Smazaný příspěvek",
     "openPost": "Otevřít příspěvek",
     "sendReaction": "Poslat reakci",
     "sendReactionCount": "Poslat reakci ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blokování selhalo.",
     "offlineBlock": "Offline - uživatele nelze blokovat.",
     "deleteFailed": "Událost smazání selhala.",
-    "publishFailedFallback": "Publikování selhalo."
+    "publishFailedFallback": "Publikování selhalo.",
+    "srTitle": "Příspěvek",
+    "copyLink": "Kopírovat odkaz",
+    "linkCopied": "Odkaz zkopírován.",
+    "linkCopyFailed": "Odkaz se nepodařilo zkopírovat.",
+    "cancel": "Zrušit"
   },
   "search": {
     "people": "Lidé",

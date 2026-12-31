@@ -58,9 +58,10 @@ export function grantBreznIndexedDbWrites(): void {
     /* ignore quota / private mode */
   }
   storageConsentGiven = true
-  // A key minted before consent exists only in memory. Don't reuse it for durable ciphertext.
+  // Force the next reader to reconcile with IndexedDB. Keep an in-flight loader
+  // so a second grant cannot mint a second durable wrap key.
   deviceKeyCache = null
-  deviceKeyPromise = null
+  deviceKeyEpoch += 1
 }
 
 function getStorageDb(): BreznStorageDexie {
@@ -222,6 +223,8 @@ type DeviceKey = { kind: 'crypto'; key: CryptoKey } | { kind: 'raw'; bytes: Uint
 let deviceKeyCache: DeviceKey | null = null
 /** In-flight init so parallel callers share one create/load (avoids split wrap keys). */
 let deviceKeyPromise: Promise<DeviceKey> | null = null
+let deviceKeyPromiseEpoch = 0
+let deviceKeyEpoch = 0
 
 function hasSubtleAes(): boolean {
   return typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined'
@@ -265,8 +268,37 @@ async function importNonExtractableAesKey(bytes: Uint8Array): Promise<CryptoKey>
   return crypto.subtle.importKey('raw', copy, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
 }
 
+async function adoptStoredDeviceKey(value: unknown): Promise<DeviceKey | null> {
+  if (isAesGcmCryptoKey(value)) {
+    const key: DeviceKey = { kind: 'crypto', key: value }
+    deviceKeyCache = key
+    return key
+  }
+  const existing = coerceAesKeyBytes(value)
+  if (!existing) return null
+  if (!hasSubtleAes()) {
+    const key: DeviceKey = { kind: 'raw', bytes: existing }
+    deviceKeyCache = key
+    return key
+  }
+  const cryptoKey = await importNonExtractableAesKey(existing)
+  await saveToIndexedDBOrThrow(ENCRYPTION_KEY_STORAGE_KEY, cryptoKey)
+  const key: DeviceKey = { kind: 'crypto', key: cryptoKey }
+  deviceKeyCache = key
+  return key
+}
+
 async function loadOrCreateDeviceKeyUnlocked(): Promise<DeviceKey> {
-  if (deviceKeyCache) return deviceKeyCache
+  if (deviceKeyCache) {
+    if (!(
+      storageConsentGiven &&
+      deviceKeyCache.kind === 'raw' &&
+      typeof indexedDB !== 'undefined'
+    )) {
+      return deviceKeyCache
+    }
+    deviceKeyCache = null
+  }
 
   // No IndexedDB: session key in memory only. Never written to disk.
   if (typeof indexedDB === 'undefined' || !storageConsentGiven) {
@@ -274,6 +306,9 @@ async function loadOrCreateDeviceKeyUnlocked(): Promise<DeviceKey> {
   }
 
   const rec = await readIndexedDbValue<unknown>(ENCRYPTION_KEY_STORAGE_KEY)
+  if (!storageConsentGiven) {
+    return rememberRawDeviceKey()
+  }
   if (!rec.ok) {
     throw new Error('Encryption key storage is unavailable')
   }
@@ -281,28 +316,15 @@ async function loadOrCreateDeviceKeyUnlocked(): Promise<DeviceKey> {
   // Web Crypto missing: use a legacy raw key if one is already stored. Do not write a new raw key.
   if (!hasSubtleAes()) {
     if (rec.value == null) return rememberRawDeviceKey()
-    const existing = coerceAesKeyBytes(rec.value)
-    if (!existing) throw new Error('Stored encryption key is unreadable')
-    const key: DeviceKey = { kind: 'raw', bytes: existing }
-    deviceKeyCache = key
-    return key
+    const adopted = await adoptStoredDeviceKey(rec.value)
+    if (!adopted) throw new Error('Stored encryption key is unreadable')
+    return adopted
   }
 
   if (rec.value != null) {
-    if (isAesGcmCryptoKey(rec.value)) {
-      const key: DeviceKey = { kind: 'crypto', key: rec.value }
-      deviceKeyCache = key
-      return key
-    }
-    const existing = coerceAesKeyBytes(rec.value)
-    if (!existing) {
-      throw new Error('Stored encryption key is unreadable')
-    }
-    const cryptoKey = await importNonExtractableAesKey(existing)
-    await saveToIndexedDBOrThrow(ENCRYPTION_KEY_STORAGE_KEY, cryptoKey)
-    const key: DeviceKey = { kind: 'crypto', key: cryptoKey }
-    deviceKeyCache = key
-    return key
+    const adopted = await adoptStoredDeviceKey(rec.value)
+    if (!adopted) throw new Error('Stored encryption key is unreadable')
+    return adopted
   }
 
   const cryptoKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
@@ -310,20 +332,61 @@ async function loadOrCreateDeviceKeyUnlocked(): Promise<DeviceKey> {
     'decrypt',
   ])
   await saveToIndexedDBOrThrow(ENCRYPTION_KEY_STORAGE_KEY, cryptoKey)
+  const stored = await readIndexedDbValue<unknown>(ENCRYPTION_KEY_STORAGE_KEY)
+  if (stored.ok && stored.value != null) {
+    const adopted = await adoptStoredDeviceKey(stored.value)
+    if (adopted) return adopted
+  }
   const key: DeviceKey = { kind: 'crypto', key: cryptoKey }
   deviceKeyCache = key
   return key
 }
 
 async function getOrCreateDeviceKey(): Promise<DeviceKey> {
-  if (deviceKeyCache) return deviceKeyCache
-  if (!deviceKeyPromise) {
-    deviceKeyPromise = loadOrCreateDeviceKeyUnlocked().catch((err) => {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (deviceKeyPromise && deviceKeyPromiseEpoch !== deviceKeyEpoch) {
+      try {
+        await deviceKeyPromise
+      } catch {
+        /* stale loader; retry below */
+      }
       deviceKeyPromise = null
-      throw err
-    })
+      deviceKeyCache = null
+    }
+    if (deviceKeyCache) {
+      const ramOnlyNeedsDurable =
+        storageConsentGiven &&
+        deviceKeyCache.kind === 'raw' &&
+        typeof indexedDB !== 'undefined' &&
+        hasSubtleAes()
+      if (!ramOnlyNeedsDurable) return deviceKeyCache
+      deviceKeyCache = null
+      deviceKeyPromise = null
+    }
+    if (!deviceKeyPromise) {
+      deviceKeyPromiseEpoch = deviceKeyEpoch
+      deviceKeyPromise = loadOrCreateDeviceKeyUnlocked().catch((err) => {
+        deviceKeyPromise = null
+        throw err
+      })
+    }
+    const startedEpoch = deviceKeyPromiseEpoch
+    const key = await deviceKeyPromise
+    if (startedEpoch !== deviceKeyEpoch) {
+      deviceKeyCache = null
+      deviceKeyPromise = null
+      continue
+    }
+    const ramOnlyNeedsDurable =
+      storageConsentGiven &&
+      key.kind === 'raw' &&
+      typeof indexedDB !== 'undefined' &&
+      hasSubtleAes()
+    if (!ramOnlyNeedsDurable) return key
+    deviceKeyCache = null
+    deviceKeyPromise = null
   }
-  return deviceKeyPromise
+  throw new Error('Device key init did not settle')
 }
 
 async function encryptText(plaintext: string): Promise<string> {

@@ -78,6 +78,7 @@
     "import": "Impor",
     "cancel": "Batal",
     "importFailed": "Gagal impor nsec",
+    "invalidNsec": "Ini bukan nsec yang valid.",
     "importReplaceConfirm": "Impor mengganti identitas di perangkat ini. Lanjutkan hanya jika nsec saat ini sudah disimpan.",
     "passwordTitle": "Perlindungan kata sandi",
     "passwordHint": "Opsional. Dengan kata sandi, nsec Anda berada di IndexedDB sebagai teks sandi AES-GCM (PBKDF2-HMAC-SHA256, 600.000 putaran). Kata sandi, dan kunci setelah membuka kunci, berada di memori. Brezn terkunci saat tab tetap di latar belakang selama 15 menit. Tanpa kata sandi, nsec berada di IndexedDB sebagai teks sandi AES-GCM, dengan kunci bungkus yang tidak dapat diekstrak di IndexedDB yang sama. Skrip di situs ini dapat mendekripsinya.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "tidak terhubung • {{error}}",
     "statusAria": "Status relay: {{state}}",
     "duplicate": "Relay sudah ada di daftar.",
+    "invalidUrl": "Masukkan URL relay yang valid.",
+    "needWss": "Gunakan URL relay terenkripsi yang diawali wss://.",
+    "emptyUrl": "Masukkan URL relay.",
     "removeAskTitle": "Hapus relay {{url}}",
     "removeAskBody": "Apakah Anda juga ingin membuat identitas baru?",
     "removeKeepKeys": "Tidak",
@@ -170,7 +174,13 @@
     "offline": "Offline - periksa koneksi internet.",
     "timeout": "Timeout - relay tidak merespons. Periksa pengaturan relay.",
     "loadError": "Gagal memuat percakapan",
-    "empty": "Belum ada percakapan"
+    "empty": "Belum ada percakapan",
+    "startLabel": "Pesan baru",
+    "startPlaceholder": "npub1…",
+    "start": "Buka",
+    "invalidTarget": "Masukkan npub atau pubkey hex yang valid.",
+    "cannotMessageSelf": "Tidak bisa mengirim pesan ke diri sendiri.",
+    "blockedTarget": "Pengguna ini diblokir."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Unggah gagal.",
     "publishFailed": "Publikasi gagal.",
     "invalidGeohash": "Geohash tidak valid.",
+    "locationMissing": "Pilih lokasi di peta sebelum mempublikasikan.",
     "editGeohashAria": "Sunting geohash"
   },
   "feedArticle": {
-    "deleted": "Dihapus - disebar ke relay",
-    "deletedAria": "Posting dihapus",
     "openPost": "Buka posting",
     "sendReaction": "Kirim reaksi",
     "sendReactionCount": "Kirim reaksi ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Gagal memblokir.",
     "offlineBlock": "Offline - tidak bisa blokir.",
     "deleteFailed": "Event penghapusan gagal.",
-    "publishFailedFallback": "Publikasi gagal."
+    "publishFailedFallback": "Publikasi gagal.",
+    "srTitle": "Posting",
+    "copyLink": "Salin tautan",
+    "linkCopied": "Tautan disalin.",
+    "linkCopyFailed": "Tautan tidak dapat disalin.",
+    "cancel": "Batal"
   },
   "profileSheet": {
     "openPictureAria": "Buka foto profil",

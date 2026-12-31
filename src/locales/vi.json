@@ -78,6 +78,7 @@
     "import": "Nhập",
     "cancel": "Hủy",
     "importFailed": "Không nhập được nsec",
+    "invalidNsec": "Đây không phải là nsec hợp lệ.",
     "importReplaceConfirm": "Nhập khóa sẽ thay thế danh tính trên thiết bị này. Chỉ tiếp tục nếu bạn đã lưu nsec hiện tại.",
     "passwordTitle": "Bảo vệ bằng mật khẩu",
     "passwordHint": "Không bắt buộc. Có mật khẩu thì nsec của bạn nằm trong IndexedDB dưới dạng bản mã AES-GCM (PBKDF2-HMAC-SHA256, 600.000 vòng). Mật khẩu, và khóa sau khi mở khóa, nằm trong bộ nhớ. Brezn khóa khi tab ở nền trong 15 phút. Không có mật khẩu thì nsec nằm trong IndexedDB dưới dạng bản mã AES-GCM, với khóa bọc không trích xuất được trong cùng IndexedDB. Tập lệnh trên trang này có thể giải mã nó.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "không kết nối được • {{error}}",
     "statusAria": "Trạng thái relay: {{state}}",
     "duplicate": "Relay này đã có trong danh sách.",
+    "invalidUrl": "Vui lòng nhập URL relay hợp lệ.",
+    "needWss": "Hãy dùng URL relay đã mã hóa bắt đầu bằng wss://.",
+    "emptyUrl": "Vui lòng nhập URL relay.",
     "removeAskTitle": "Xóa relay {{url}}",
     "removeAskBody": "Bạn cũng muốn tạo danh tính mới?",
     "removeKeepKeys": "Không",
@@ -170,7 +174,13 @@
     "offline": "Ngoại tuyến - kiểm tra kết nối internet.",
     "timeout": "Hết giờ - relay không phản hồi. Kiểm tra cài đặt relay.",
     "loadError": "Không tải được cuộc trò chuyện",
-    "empty": "Chưa có cuộc trò chuyện"
+    "empty": "Chưa có cuộc trò chuyện",
+    "startLabel": "Tin nhắn mới",
+    "startPlaceholder": "npub1…",
+    "start": "Mở",
+    "invalidTarget": "Vui lòng nhập npub hoặc hex pubkey hợp lệ.",
+    "cannotMessageSelf": "Bạn không thể nhắn tin cho chính mình.",
+    "blockedTarget": "Người dùng này đã bị chặn."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Tải lên thất bại.",
     "publishFailed": "Đăng thất bại.",
     "invalidGeohash": "Geohash không hợp lệ.",
+    "locationMissing": "Hãy chọn vị trí trên bản đồ trước khi đăng.",
     "editGeohashAria": "Sửa geohash"
   },
   "feedArticle": {
-    "deleted": "Đã xóa - đang lan tới relay",
-    "deletedAria": "Bài đã xóa",
     "openPost": "Mở bài đăng",
     "sendReaction": "Gửi cảm xúc",
     "sendReactionCount": "Gửi cảm xúc ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Chặn thất bại.",
     "offlineBlock": "Ngoại tuyến - không thể chặn người dùng.",
     "deleteFailed": "Gửi sự kiện xóa thất bại.",
-    "publishFailedFallback": "Đăng thất bại."
+    "publishFailedFallback": "Đăng thất bại.",
+    "srTitle": "Bài đăng",
+    "copyLink": "Sao chép liên kết",
+    "linkCopied": "Đã sao chép liên kết.",
+    "linkCopyFailed": "Không sao chép được liên kết.",
+    "cancel": "Hủy"
   },
   "profileSheet": {
     "openPictureAria": "Mở ảnh hồ sơ",

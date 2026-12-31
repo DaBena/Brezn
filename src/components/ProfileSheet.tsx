@@ -8,12 +8,14 @@ import { buttonBase } from '../lib/buttonStyles'
 import { useAuthorNotes } from '../hooks/useAuthorNotes'
 import { useProfiles, type Profile } from '../hooks/useProfiles'
 import { shortNpub } from '../lib/nostrUtils'
+import { mergeProfileRecords, resolveProfileDisplayName } from '../lib/profileMeta'
 import { profilePictureImageSrc, sanitizeProfilePictureUrl } from '../lib/urls'
 import { feedEventCardPlainText, truncateProfileCardContent } from '../lib/feedContentPreview'
 import { Sheet } from './Sheet'
 import { FEED_RENDER_CHUNK } from '../lib/constants'
 import { FeedEventArticle, LoadOlderPostsButton } from './FeedEventArticle'
 import { FollowButton } from './FollowButton'
+import { ProfileAvatar } from './ProfileAvatar'
 
 export function ProfileSheet(props: {
   open: boolean
@@ -36,6 +38,7 @@ export function ProfileSheet(props: {
   cachedProfile?: Profile
   isFollowed?: boolean
   onToggleFollow?: () => void
+  zIndexClassName?: string
 }) {
   const {
     open,
@@ -56,21 +59,16 @@ export function ProfileSheet(props: {
     onOpenDM,
     isFollowed = false,
     onToggleFollow,
+    zIndexClassName,
   } = props
 
   const { t } = useTranslation()
   const { profilesByPubkey } = useProfiles({ client, pubkeys: [pubkey], isOffline })
   const subProfile = profilesByPubkey.get(pubkey)
-  const profile = useMemo((): Profile | undefined => {
-    if (!cachedProfile) return subProfile
-    if (!subProfile) return cachedProfile
-    return {
-      pubkey,
-      name: subProfile.name ?? cachedProfile.name,
-      picture: subProfile.picture ?? cachedProfile.picture,
-      about: subProfile.about ?? cachedProfile.about,
-    }
-  }, [pubkey, cachedProfile, subProfile])
+  const profile = useMemo(
+    (): Profile | undefined => mergeProfileRecords(subProfile, cachedProfile),
+    [cachedProfile, subProfile],
+  )
 
   const { events, hasMore, loadingMore, loadMore } = useAuthorNotes({
     client,
@@ -97,7 +95,7 @@ export function ProfileSheet(props: {
     onNoteIdsChange?.(events.map((e) => e.id))
   }, [events, onNoteIdsChange])
 
-  const displayName = profile?.name?.trim() || null
+  const displayName = resolveProfileDisplayName({ profile, events })
   const pictureHref = sanitizeProfilePictureUrl(profile?.picture)
   const pictureSrc = profilePictureImageSrc(profile?.picture)
   const about = profile?.about?.trim() || null
@@ -121,7 +119,12 @@ export function ProfileSheet(props: {
   const title = displayName || shortNpub(nip19.npubEncode(pubkey), 8, 4)
 
   return (
-    <Sheet open={open} title={title} onClose={onClose}>
+    <Sheet
+      open={open}
+      titleElement={<span className="sr-only">{title}</span>}
+      onClose={onClose}
+      zIndexClassName={zIndexClassName}
+    >
       <div className="space-y-4">
         <header className="rounded-lg border border-brezn-border bg-brezn-panel p-4">
           <div className="flex flex-col items-stretch gap-3 text-center sm:flex-row sm:items-start sm:text-left">
@@ -134,51 +137,14 @@ export function ProfileSheet(props: {
                 aria-label={t('profileSheet.openPictureAria')}
                 onClick={(e) => e.stopPropagation()}
               >
-                {pictureSrc ? (
-                  <img
-                    src={pictureSrc}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span
-                    className="flex h-full w-full items-center justify-center"
-                    aria-hidden="true"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="40"
-                      height="40"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className="text-brezn-text"
-                    >
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                  </span>
-                )}
+                <ProfileAvatar src={pictureSrc} className="h-full w-full" iconSize={40} />
               </a>
             ) : (
-              <div
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-brezn-border bg-brezn-panel"
-                aria-hidden="true"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="40"
-                  height="40"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="text-brezn-text"
-                >
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
+              <ProfileAvatar
+                src={null}
+                className="h-20 w-20 shrink-0 rounded-full border border-brezn-border bg-brezn-panel"
+                iconSize={40}
+              />
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1">
@@ -246,7 +212,6 @@ export function ProfileSheet(props: {
               key={evt.id}
               variant="profile"
               evt={evt}
-              isDeleted={false}
               contentPreview={truncateProfileCardContent(feedEventCardPlainText(evt))}
               distance={approxDistanceById[evt.id]}
               client={client}

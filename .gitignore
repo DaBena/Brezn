@@ -56,5 +56,8 @@ relays-geohash-u.txt
 /playwright-report/
 /blob-report/
 
+# Local e2e relay runtime (certs, pid)
+/scripts/e2e-relay/.runtime/
+
 # OS
 Thumbs.db

@@ -78,6 +78,7 @@
     "import": "İçe aktar",
     "cancel": "İptal",
     "importFailed": "nsec içe aktarılamadı",
+    "invalidNsec": "Bu geçerli bir nsec değil.",
     "importReplaceConfirm": "İçe aktarma bu cihazdaki kimliği değiştirir. Yalnızca geçerli nsec’i kaydettiyseniz devam edin.",
     "passwordTitle": "Parola koruması",
     "passwordHint": "İsteğe bağlı. Parolayla nsec'iniz IndexedDB'de AES-GCM şifreli metin olarak durur (PBKDF2-HMAC-SHA256, 600.000 tur). Parola ve kilit açıldıktan sonraki anahtar bellekte durur. Sekme 15 dakika arka planda kalınca Brezn kilitlenir. Parola olmadan nsec, IndexedDB'de AES-GCM şifreli metin olarak durur; çıkarılamaz sarmal anahtar da aynı IndexedDB'dedir. Bu sitedeki betik onun şifresini çözebilir.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "erişilemez • {{error}}",
     "statusAria": "Relay durumu: {{state}}",
     "duplicate": "Bu relay zaten listede.",
+    "invalidUrl": "Lütfen geçerli bir relay URL’si girin.",
+    "needWss": "wss:// ile başlayan şifreli bir relay URL’si kullanın.",
+    "emptyUrl": "Lütfen bir relay URL’si girin.",
     "removeAskTitle": "Relay {{url}} kaldır",
     "removeAskBody": "Yeni bir kimlik de oluşturmak ister misin?",
     "removeKeepKeys": "Hayır",
@@ -170,7 +174,13 @@
     "offline": "Çevrimdışı - internet bağlantınızı kontrol edin.",
     "timeout": "Zaman aşımı - relay’ler yanıt vermiyor. Relay ayarlarını kontrol edin.",
     "loadError": "Sohbetler yüklenemedi",
-    "empty": "Henüz sohbet yok"
+    "empty": "Henüz sohbet yok",
+    "startLabel": "Yeni mesaj",
+    "startPlaceholder": "npub1…",
+    "start": "Aç",
+    "invalidTarget": "Lütfen geçerli bir npub veya hex pubkey girin.",
+    "cannotMessageSelf": "Kendine mesaj gönderemezsin.",
+    "blockedTarget": "Bu kullanıcı engellendi."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Yükleme başarısız.",
     "publishFailed": "Yayınlama başarısız.",
     "invalidGeohash": "Geçersiz geohash.",
+    "locationMissing": "Yayınlamadan önce haritadan bir konum seç.",
     "editGeohashAria": "Geohash düzenle"
   },
   "feedArticle": {
-    "deleted": "Silindi - relay’lere yayılıyor",
-    "deletedAria": "Silinmiş gönderi",
     "openPost": "Gönderiyi aç",
     "sendReaction": "Tepki gönder",
     "sendReactionCount": "Tepki gönder ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Engelleme başarısız.",
     "offlineBlock": "Çevrimdışı - kullanıcı engellenemez.",
     "deleteFailed": "Silme olayı gönderilemedi.",
-    "publishFailedFallback": "Yayınlama başarısız."
+    "publishFailedFallback": "Yayınlama başarısız.",
+    "srTitle": "Gönderi",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Bağlantı kopyalandı.",
+    "linkCopyFailed": "Bağlantı kopyalanamadı.",
+    "cancel": "İptal"
   },
   "profileSheet": {
     "openPictureAria": "Profil fotoğrafını aç",

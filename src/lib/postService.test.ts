@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Event } from './nostrPrimitives'
 import type { BreznNostrClient } from './nostrClient'
 import { generateGeohashTags } from './geo'
-import { deletePost, deletePosts, publishPost, publishReply } from './postService'
+import {
+  PUBLISH_LOCATION_MISSING,
+  deletePost,
+  deletePosts,
+  publishPost,
+  publishReply,
+} from './postService'
 
 function mockClient(): BreznNostrClient {
   return {
@@ -24,7 +30,7 @@ function note(partial: Partial<Event> & Pick<Event, 'id' | 'pubkey'>): Event {
 describe('publishPost', () => {
   it('throws when no location is available', async () => {
     const client = mockClient()
-    await expect(publishPost(client, 'hello', null)).rejects.toThrow(/Location missing/)
+    await expect(publishPost(client, 'hello', null)).rejects.toThrow(PUBLISH_LOCATION_MISSING)
     expect(client.publish).not.toHaveBeenCalled()
   })
 

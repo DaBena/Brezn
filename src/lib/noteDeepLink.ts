@@ -153,14 +153,6 @@ export function hasNoteDeepLinkMarker(href: string, basePath = '/'): boolean {
   return tokenFromPath(url.pathname, basePath) !== null
 }
 
-/** Canonical share URL: `?e=<note|nevent>` so static hosts can serve the app. */
-export function buildNoteDeepLink(baseHref: string, token: string): string {
-  const url = new URL(baseHref)
-  url.searchParams.set('e', token)
-  url.hash = ''
-  return url.toString()
-}
-
 /** Drop note deep-link bits and keep unrelated query params such as `utm_source`. */
 export function stripNoteDeepLinkFromHref(href: string, basePath = '/'): string {
   const url = new URL(href)
@@ -173,5 +165,12 @@ export function stripNoteDeepLinkFromHref(href: string, basePath = '/'): string 
     url.pathname = normalizeBasePath(basePath)
   }
 
+  return url.toString()
+}
+
+/** Shareable note URL on the current app origin, keeping unrelated query params. */
+export function noteShareUrl(eventId: string, href: string, basePath = '/'): string {
+  const url = new URL(stripNoteDeepLinkFromHref(href, basePath))
+  url.searchParams.set('e', eventId.toLowerCase())
   return url.toString()
 }

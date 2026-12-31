@@ -78,6 +78,7 @@
     "import": "Importera",
     "cancel": "Avbryt",
     "importFailed": "Kunde inte importera nsec",
+    "invalidNsec": "Det här är inte en giltig nsec.",
     "importReplaceConfirm": "Import ersätter identiteten på den här enheten. Fortsätt bara om du har sparat det nuvarande nsec.",
     "passwordTitle": "Lösenordsskydd",
     "passwordHint": "Valfritt. Med lösenord ligger din nsec i IndexedDB som AES-GCM-chiffertext (PBKDF2-HMAC-SHA256, 600 000 rundor). Lösenordet och nyckeln efter upplåsning ligger i minnet. Brezn låser när fliken ligger i bakgrunden i 15 minuter. Utan lösenord ligger din nsec i IndexedDB som AES-GCM-chiffertext, med en icke-extraherbar wrap-nyckel i samma IndexedDB. Ett skript på den här webbplatsen kan dekryptera den.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "inte nåbar • {{error}}",
     "statusAria": "Relay-status: {{state}}",
     "duplicate": "Den här relayen finns redan i listan.",
+    "invalidUrl": "Ange en giltig relay-URL.",
+    "needWss": "Använd en krypterad relay-URL som börjar med wss://.",
+    "emptyUrl": "Ange en relay-URL.",
     "removeAskTitle": "Ta bort relay {{url}}",
     "removeAskBody": "Vill du också skapa en ny identitet?",
     "removeAskLoss": "Det här ersätter nsec på den här enheten. Du förlorar åtkomsten till dina direktmeddelanden och kan inte längre publicera eller hantera inlägg som den här identiteten. Inlägg som redan finns på relays ligger kvar under den gamla identiteten.",
@@ -170,7 +174,13 @@
     "offline": "Offline - kontrollera internetanslutningen.",
     "timeout": "Tidsgräns - relays svarar inte. Kontrollera relay-inställningarna.",
     "loadError": "Fel vid inläsning av konversationer",
-    "empty": "Inga konversationer ännu"
+    "empty": "Inga konversationer ännu",
+    "startLabel": "Nytt meddelande",
+    "startPlaceholder": "npub1…",
+    "start": "Öppna",
+    "invalidTarget": "Ange en giltig npub eller hex-pubkey.",
+    "cannotMessageSelf": "Du kan inte skicka meddelande till dig själv.",
+    "blockedTarget": "Den här användaren är blockerad."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Uppladdningen misslyckades.",
     "publishFailed": "Publiceringen misslyckades.",
     "invalidGeohash": "Ogiltig geohash.",
+    "locationMissing": "Välj en plats på kartan innan du publicerar.",
     "editGeohashAria": "Redigera geohash"
   },
   "feedArticle": {
-    "deleted": "Raderat - sprids till relays",
-    "deletedAria": "Raderat inlägg",
     "openPost": "Öppna inlägg",
     "sendReaction": "Skicka reaktion",
     "sendReactionCount": "Skicka reaktion ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blockeringen misslyckades.",
     "offlineBlock": "Offline - kan inte blockera användaren.",
     "deleteFailed": "Raderingshändelsen misslyckades.",
-    "publishFailedFallback": "Publiceringen misslyckades."
+    "publishFailedFallback": "Publiceringen misslyckades.",
+    "srTitle": "Inlägg",
+    "copyLink": "Kopiera länk",
+    "linkCopied": "Länk kopierad.",
+    "linkCopyFailed": "Det gick inte att kopiera länken.",
+    "cancel": "Avbryt"
   },
   "search": {
     "people": "Personer",

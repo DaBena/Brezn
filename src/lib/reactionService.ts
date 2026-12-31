@@ -5,8 +5,6 @@ import { NOSTR_KINDS } from './breznNostr'
 export async function reactToPost(
   client: BreznNostrClient,
   evt: Event,
-  _identityPubkey: string,
-  onSuccess?: () => void,
   onError?: (error: Error) => void,
 ): Promise<void> {
   try {
@@ -18,7 +16,6 @@ export async function reactToPost(
         ['p', evt.pubkey],
       ],
     })
-    onSuccess?.()
   } catch (error) {
     const err = error instanceof Error ? error : new Error('Reaction failed.')
     if (onError) {

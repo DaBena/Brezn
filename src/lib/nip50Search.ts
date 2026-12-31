@@ -3,12 +3,15 @@ import { nip19, type Event, type Filter } from './nostrPrimitives'
 import { NOSTR_KINDS, ROOT_FEED_EVENT_KINDS, SEARCH_EVENT_KINDS } from './breznNostr'
 import { isNip52CalendarKind, nip52LocationsLine, nip52Summary, nip52Title } from './nip52'
 import { isReplyNote } from './nostrUtils'
+import { parseKind0Profile } from './profileMeta'
 import {
   NIP11_CACHE_TTL_MS,
   NIP11_NEGATIVE_CACHE_TTL_MS,
   SEARCH_PEOPLE_PROBE_MAX,
   SEARCH_QUERY_LIMIT,
 } from './constants'
+
+export { parseKind0Profile }
 
 function isHex64(input: string): boolean {
   if (input.length !== 64) return false
@@ -238,25 +241,6 @@ export function indexOfQueryWord(haystack: string, queryLower: string): number {
 
 function textHasQueryWord(haystack: string, queryLower: string): boolean {
   return indexOfQueryWord(haystack, queryLower) >= 0
-}
-
-export function parseKind0Profile(content: string): {
-  name?: string
-  displayName?: string
-  picture?: string
-  about?: string
-} {
-  try {
-    const data = JSON.parse(content) as Record<string, unknown>
-    return {
-      name: typeof data.name === 'string' ? data.name.trim() : undefined,
-      displayName: typeof data.display_name === 'string' ? data.display_name.trim() : undefined,
-      picture: typeof data.picture === 'string' ? data.picture.trim() : undefined,
-      about: typeof data.about === 'string' ? data.about.trim() : undefined,
-    }
-  } catch {
-    return {}
-  }
 }
 
 function hasHashtagQuery(evt: Event, queryLower: string): boolean {

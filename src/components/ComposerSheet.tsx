@@ -8,6 +8,15 @@ import { isMp4OrMovFile, stripMp4ContainerMetadata } from '../lib/stripMp4Metada
 import { isLikelyImageUrl, isLikelyVideoUrl } from '../lib/urls'
 import { GeohashMap } from './GeohashMap'
 import { parsePublishGeohashInput } from '../lib/geo'
+import { PUBLISH_LOCATION_MISSING } from '../lib/postService'
+
+function publishErrorMessage(error: unknown, translate: (key: string) => string): string {
+  if (error instanceof Error && error.message === PUBLISH_LOCATION_MISSING) {
+    return translate('composer.locationMissing')
+  }
+  if (error instanceof Error && error.message.trim()) return error.message
+  return translate('composer.publishFailed')
+}
 
 function showMediaLoadFallback(parent: HTMLElement, url: string) {
   const fallback = document.createElement('div')
@@ -59,13 +68,15 @@ export function ComposerSheet(props: {
   const [uploadError, setUploadError] = useState<string | null>(null)
 
   const fileInputId = useId()
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+
+  const needsLocationPick = !viewerGeo5
+  const showComposerMap = !manualGeohashMode && (needsLocationPick || showGeoMap)
 
   useEffect(() => {
-    if (!showGeoMap || manualGeohashMode) return
+    if (!showComposerMap) return
     const t = window.setTimeout(() => setMapRelayoutTick((n) => n + 1), 0)
     return () => window.clearTimeout(t)
-  }, [showGeoMap, manualGeohashMode])
+  }, [showComposerMap])
 
   const handleClose = () => {
     publishEpochRef.current += 1
@@ -136,6 +147,12 @@ export function ComposerSheet(props: {
       return
     }
 
+    if (isVideo && file.size > maxVideoBytes) {
+      setUploadState('error')
+      setUploadError(t('composer.videoTooLarge'))
+      return
+    }
+
     setUploadState('uploading')
     setUploadError(null)
 
@@ -199,6 +216,10 @@ export function ComposerSheet(props: {
         return
       }
       publishOverride = parsed.geohash
+    } else if (!viewerGeo5) {
+      setPublishState('error')
+      setPublishError(t('composer.locationMissing'))
+      return
     }
 
     const parts: string[] = []
@@ -233,7 +254,7 @@ export function ComposerSheet(props: {
         return
       }
       setPublishState('error')
-      setPublishError(e instanceof Error ? e.message : t('composer.publishFailed'))
+      setPublishError(publishErrorMessage(e, (key) => t(key)))
     } finally {
       publishLockRef.current = false
     }
@@ -306,6 +327,7 @@ export function ComposerSheet(props: {
           disabled={
             publishState === 'publishing' ||
             uploadState === 'uploading' ||
+            needsLocationPick ||
             (!composerText.trim() && mediaUrls.length === 0)
           }
           aria-label={t('composer.publishAria')}
@@ -350,10 +372,14 @@ export function ComposerSheet(props: {
     >
       <div className="mt-1">{cellLine}</div>
 
-      {viewerGeo5 && showGeoMap && !manualGeohashMode ? (
+      {needsLocationPick ? (
+        <p className="mt-2 text-sm text-brezn-muted">{t('composer.locationMissing')}</p>
+      ) : null}
+      {showComposerMap ? (
         <div className="relative mt-2 h-[40vh] w-full overflow-hidden">
           <GeohashMap
-            geohash={viewerGeo5}
+            geohash={viewerGeo5 ?? undefined}
+            worldPick={needsLocationPick}
             className="h-full w-full"
             onCellSelect={onSelectCell}
             onRequestLocation={onRequestLocation ? wrappedRequestLocationForMap : undefined}
@@ -428,7 +454,6 @@ export function ComposerSheet(props: {
         </div>
       ) : null}
       <textarea
-        ref={textareaRef}
         data-testid="composer-body"
         value={composerText}
         onChange={(e) => {

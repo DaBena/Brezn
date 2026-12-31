@@ -15,8 +15,11 @@ export const FEED_QUERY_LIMIT = 200
 /** NIP-50 `search` page size per search relay. */
 export const SEARCH_QUERY_LIMIT = 80
 
-/** How long a nonsense `search` probe waits for EOSE before treating the relay as non-search. */
-export const SEARCH_SUPPORT_PROBE_TIMEOUT_MS = 4_000
+/**
+ * How long a nonsense `search` probe waits for EOSE before treating the relay as non-search.
+ * Covers SimplePool connect wait (5000 ms) plus `baseEoseTimeout` (4400 ms).
+ */
+export const SEARCH_SUPPORT_PROBE_TIMEOUT_MS = 10_000
 
 /** Characters kept before the first query match in a search card snippet. */
 export const SEARCH_SNIPPET_LEAD = 80
@@ -35,6 +38,9 @@ export const FEED_SUBSCRIPTION_BATCH_MAX_MS = 80
 
 /** Rows revealed per tap (client windowing); relay batching is FEED_QUERY_LIMIT. */
 export const FEED_RENDER_CHUNK = 7
+
+/** Live-feed memory cap (newest events kept). Load-more may grow the window past this. */
+export const FEED_IN_MEMORY_MAX = 800
 
 /** Max flow-text length before “…” in feed/profile card previews. */
 export const FEED_PREVIEW_MAX_FLOWTEXT = 500
@@ -72,8 +78,11 @@ export const GET_CONVERSATIONS_UI_TIMEOUT_MS = 9_000
  */
 export const DM_PEER_MODERATION_TEXT_MAX = 8192
 
-/** `getMyProfile`: give up if kind 0 never arrives. */
-export const GET_MY_PROFILE_FETCH_TIMEOUT_MS = 3_000
+/**
+ * `getMyProfile`: give up if kind 0 never arrives.
+ * Covers SimplePool connect wait (5000 ms) plus `baseEoseTimeout` (4400 ms).
+ */
+export const GET_MY_PROFILE_FETCH_TIMEOUT_MS = 10_000
 
 /** Identity / encrypted key init before `ensureIdentity()` is reliable. */
 export const IDENTITY_INIT_TIMEOUT_MS = 5_000

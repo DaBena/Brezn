@@ -2,29 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Filter } from '../lib/nostrPrimitives'
 import type { BreznNostrClient } from '../lib/nostrClient'
 import {
+  pickNewerProfile,
+  profileFromKind0,
+  profileHasDisplayFields,
+  type ProfileRecord,
+} from '../lib/profileMeta'
+import {
   profileMetadataCacheReadMany,
   profileMetadataCacheUpsertFromKind0,
 } from '../lib/profileMetadataCache'
 
-export type Profile = {
-  pubkey: string
-  name?: string
-  picture?: string
-  about?: string
-}
-
-function parseMetadata(content: string): { name?: string; picture?: string; about?: string } {
-  try {
-    const data = JSON.parse(content)
-    return {
-      name: typeof data.name === 'string' ? data.name.trim() : undefined,
-      picture: typeof data.picture === 'string' ? data.picture.trim() : undefined,
-      about: typeof data.about === 'string' ? data.about.trim() : undefined,
-    }
-  } catch {
-    return {}
-  }
-}
+export type Profile = ProfileRecord
 
 export function useProfiles(params: {
   client: BreznNostrClient
@@ -47,7 +35,6 @@ export function useProfiles(params: {
   })
 
   const seenMetadataIdsRef = useRef<Set<string>>(new Set())
-  const latestKind0TimeRef = useRef<Map<string, number>>(new Map())
   const scopeKeyRef = useRef<string>('')
 
   useEffect(() => {
@@ -58,46 +45,62 @@ export function useProfiles(params: {
     if (scopeKeyRef.current !== activeKey) {
       scopeKeyRef.current = activeKey
       seenMetadataIdsRef.current = new Set()
-      latestKind0TimeRef.current = new Map()
     }
 
     let cancelled = false
+    const pending: Profile[] = []
+    let flushScheduled = false
+
+    const flush = () => {
+      flushScheduled = false
+      if (cancelled || pending.length === 0) return
+      const batch = pending.splice(0, pending.length)
+      setState((prevState) => {
+        const base = prevState.key === activeKey ? prevState.map : new Map()
+        let next: Map<string, Profile> | null = null
+        const map = () => {
+          if (!next) next = new Map(base)
+          return next
+        }
+        for (const incoming of batch) {
+          const current = (next ?? base).get(incoming.pubkey)
+          if (!profileHasDisplayFields(incoming)) {
+            if (!current) continue
+            if ((incoming.kind0CreatedAt ?? 0) < (current.kind0CreatedAt ?? 0)) continue
+            map().delete(incoming.pubkey)
+            continue
+          }
+          const nextProfile = pickNewerProfile(current, incoming)
+          if (nextProfile === current) continue
+          map().set(incoming.pubkey, nextProfile)
+        }
+        if (!next) return prevState
+        return { key: activeKey, map: next }
+      })
+    }
+
+    const commit = (incoming: Profile) => {
+      pending.push(incoming)
+      if (flushScheduled) return
+      flushScheduled = true
+      queueMicrotask(flush)
+    }
 
     void profileMetadataCacheReadMany(limitedPubkeys)
       .then((rows) => {
         if (cancelled) return
-        const toMerge: Profile[] = []
         for (const pk of limitedPubkeys) {
           const row = rows.get(pk)
           if (!row) continue
-          const prevBest = latestKind0TimeRef.current.get(pk) ?? 0
-          if (row.createdAt < prevBest) continue
-          latestKind0TimeRef.current.set(pk, Math.max(prevBest, row.createdAt))
-          const parsed = parseMetadata(row.content)
-          const merged: Profile = {
-            pubkey: pk,
-            name: parsed.name,
-            picture: parsed.picture,
-            about: parsed.about,
-          }
-          if (!merged.name && !merged.picture && !merged.about) continue
-          toMerge.push(merged)
+          commit(profileFromKind0(pk, row.content, row.createdAt))
         }
-        if (toMerge.length === 0) return
-        setState((prevState) => {
-          const base = prevState.key === activeKey ? prevState.map : new Map()
-          const next = new Map(base)
-          for (const p of toMerge) {
-            next.set(p.pubkey, p)
-          }
-          return { key: activeKey, map: next }
-        })
       })
       .catch(() => {})
 
     if (isOffline) {
       return () => {
         cancelled = true
+        pending.length = 0
       }
     }
 
@@ -109,35 +112,16 @@ export function useProfiles(params: {
         if (evt.kind !== 0) return
         if (!pubkeySet.has(evt.pubkey)) return
         if (seenMetadataIdsRef.current.has(evt.id)) return
-
-        const prevBest = latestKind0TimeRef.current.get(evt.pubkey) ?? 0
-        if (evt.created_at < prevBest) return
-
         seenMetadataIdsRef.current.add(evt.id)
-        latestKind0TimeRef.current.set(evt.pubkey, Math.max(prevBest, evt.created_at))
 
         void profileMetadataCacheUpsertFromKind0(evt).catch(() => {})
-
-        const parsed = parseMetadata(evt.content ?? '')
-        setState((prevState) => {
-          const base = prevState.key === activeKey ? prevState.map : new Map()
-          const prev = base.get(evt.pubkey)
-          const merged: Profile = {
-            pubkey: evt.pubkey,
-            name: parsed.name ?? prev?.name,
-            picture: parsed.picture ?? prev?.picture,
-            about: parsed.about ?? prev?.about,
-          }
-          if (!merged.name && !merged.picture && !merged.about) return prevState
-          const next = new Map(base)
-          next.set(evt.pubkey, merged)
-          return { key: activeKey, map: next }
-        })
+        commit(profileFromKind0(evt.pubkey, evt.content ?? '', evt.created_at))
       },
     })
 
     return () => {
       cancelled = true
+      pending.length = 0
       unsub()
     }
   }, [client, isOffline, activeKey, limitedPubkeys, pubkeyKey])

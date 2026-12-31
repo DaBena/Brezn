@@ -78,6 +78,7 @@
     "import": "وارد کردن",
     "cancel": "لغو",
     "importFailed": "وارد کردن nsec ناموفق بود",
+    "invalidNsec": "این nsec معتبر نیست.",
     "importReplaceConfirm": "وارد کردن، هویت این دستگاه را جایگزین می‌کند. فقط اگر nsec فعلی را ذخیره کرده‌اید ادامه دهید.",
     "passwordTitle": "محافظت با گذرواژه",
     "passwordHint": "اختیاری. با گذرواژه، nsec شما در IndexedDB به‌صورت متن رمزی AES-GCM قرار دارد (PBKDF2-HMAC-SHA256، ۶۰۰٬۰۰۰ دور). گذرواژه، و کلید پس از باز کردن قفل، در حافظه قرار دارند. اگر زبانه ۱۵ دقیقه در پس‌زمینه بماند، Brezn قفل می‌شود. بدون گذرواژه، nsec در IndexedDB به‌صورت متن رمزی AES-GCM قرار دارد، با کلید پوشش غیرقابل استخراج در همان IndexedDB. اسکریپت این سایت می‌تواند آن را رمزگشایی کند.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "غیرقابل دسترس • {{error}}",
     "statusAria": "وضعیت رله: {{state}}",
     "duplicate": "این رله از قبل در فهرست است.",
+    "invalidUrl": "لطفاً یک URL معتبر رله وارد کنید.",
+    "needWss": "از URL رمزنگاری‌شده رله که با wss:// شروع می‌شود استفاده کنید.",
+    "emptyUrl": "لطفاً URL رله را وارد کنید.",
     "removeAskTitle": "حذف رله {{url}}",
     "removeAskBody": "می‌خواهید هویت جدیدی هم بسازید؟",
     "removeKeepKeys": "خیر",
@@ -170,7 +174,13 @@
     "offline": "آفلاین - اتصال اینترنت را بررسی کنید.",
     "timeout": "زمان تمام شد - رله‌ها پاسخ نمی‌دهند. تنظیمات رله را بررسی کنید.",
     "loadError": "بارگذاری گفتگوها ناموفق بود",
-    "empty": "هنوز گفتگویی نیست"
+    "empty": "هنوز گفتگویی نیست",
+    "startLabel": "پیام جدید",
+    "startPlaceholder": "npub1…",
+    "start": "باز کردن",
+    "invalidTarget": "لطفاً یک npub معتبر یا pubkey هگز وارد کنید.",
+    "cannotMessageSelf": "نمی‌توانید به خودتان پیام بفرستید.",
+    "blockedTarget": "این کاربر مسدود شده است."
   },
   "dm": {
     "titlePrefix": "پیام:",
@@ -212,11 +222,10 @@
     "uploadFailed": "بارگذاری ناموفق بود.",
     "publishFailed": "انتشار ناموفق بود.",
     "invalidGeohash": "Geohash نامعتبر.",
+    "locationMissing": "پیش از انتشار یک مکان روی نقشه انتخاب کنید.",
     "editGeohashAria": "ویرایش geohash"
   },
   "feedArticle": {
-    "deleted": "حذف شد - در حال انتشار به رله‌ها",
-    "deletedAria": "پست حذف‌شده",
     "openPost": "باز کردن پست",
     "sendReaction": "ارسال واکنش",
     "sendReactionCount": "ارسال واکنش ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "مسدود کردن ناموفق بود.",
     "offlineBlock": "آفلاین - نمی‌توان کاربر را مسدود کرد.",
     "deleteFailed": "ارسال رویداد حذف ناموفق بود.",
-    "publishFailedFallback": "انتشار ناموفق بود."
+    "publishFailedFallback": "انتشار ناموفق بود.",
+    "srTitle": "پست",
+    "copyLink": "کپی پیوند",
+    "linkCopied": "پیوند کپی شد.",
+    "linkCopyFailed": "پیوند کپی نشد.",
+    "cancel": "لغو"
   },
   "profileSheet": {
     "openPictureAria": "باز کردن عکس پروفایل",

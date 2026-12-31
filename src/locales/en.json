@@ -78,6 +78,7 @@
     "import": "Import",
     "cancel": "Cancel",
     "importFailed": "Failed to import nsec",
+    "invalidNsec": "This is not a valid nsec.",
     "importReplaceConfirm": "Import replaces the identity on this device. Continue only if you have saved the current nsec.",
     "passwordTitle": "Password protection",
     "passwordHint": "Optional. With a password, your nsec lies in IndexedDB as AES-GCM ciphertext (PBKDF2-HMAC-SHA256, 600,000 rounds). The password, and the key after unlock, lie in memory. Brezn locks when the tab stays in the background for 15 minutes. Without a password, the nsec lies in IndexedDB as AES-GCM ciphertext, with a non-extractable wrap key in the same IndexedDB. Script on this site can decrypt it.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "unreachable • {{error}}",
     "statusAria": "Relay status: {{state}}",
     "duplicate": "This relay is already in your list.",
+    "invalidUrl": "Enter a valid relay URL.",
+    "needWss": "Use an encrypted relay URL that starts with wss://.",
+    "emptyUrl": "Enter a relay URL.",
     "removeAskTitle": "Remove relay {{url}}",
     "removeAskBody": "Do you also want to generate a new identity?",
     "removeAskLoss": "This will replace the nsec on this device. You will lose access to your DMs and will no longer be able to publish or manage posts as this identity. Posts already on relays stay there under the old identity.",
@@ -170,7 +174,13 @@
     "offline": "Offline - Please check your internet connection.",
     "timeout": "Timeout - Relays are not responding. Please check your relay settings.",
     "loadError": "Error loading conversations",
-    "empty": "No conversations yet"
+    "empty": "No conversations yet",
+    "startLabel": "New message",
+    "startPlaceholder": "npub1…",
+    "start": "Open",
+    "invalidTarget": "Enter a valid npub or hex pubkey.",
+    "cannotMessageSelf": "You cannot message yourself.",
+    "blockedTarget": "This user is blocked."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Upload failed.",
     "publishFailed": "Publish failed.",
     "invalidGeohash": "Invalid geohash.",
+    "locationMissing": "Pick a location on the map before publishing.",
     "editGeohashAria": "Edit geohash"
   },
   "feedArticle": {
-    "deleted": "Deleted - propagating to relays",
-    "deletedAria": "Deleted post",
     "openPost": "Open post",
     "sendReaction": "Send reaction",
     "sendReactionCount": "Send reaction ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blocking failed.",
     "offlineBlock": "Offline - Cannot block user.",
     "deleteFailed": "Deletion event failed.",
-    "publishFailedFallback": "Publish failed."
+    "publishFailedFallback": "Publish failed.",
+    "srTitle": "Post",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied.",
+    "linkCopyFailed": "Could not copy the link.",
+    "cancel": "Cancel"
   },
   "search": {
     "people": "People",

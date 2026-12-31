@@ -78,6 +78,7 @@
     "import": "匯入",
     "cancel": "取消",
     "importFailed": "匯入 nsec 失敗",
+    "invalidNsec": "這不是有效的 nsec。",
     "importReplaceConfirm": "匯入會取代此裝置上的身分。請先保存目前的 nsec 再繼續。",
     "passwordTitle": "密碼保護",
     "passwordHint": "可選。若加上密碼，nsec 會以 AES-GCM 密文存放在 IndexedDB（PBKDF2-HMAC-SHA256，600,000 次）。密碼，以及解鎖之後的金鑰，位於記憶體。分頁待在背景滿 15 分鐘，Brezn 便會上鎖。若未加密碼，nsec 會以 AES-GCM 密文存放在 IndexedDB，不可擷取的包裝金鑰也在同一個 IndexedDB。這個網站上的腳本可以解密它。",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "無法連線 • {{error}}",
     "statusAria": "中繼狀態：{{state}}",
     "duplicate": "此中繼已在列表中。",
+    "invalidUrl": "請輸入有效的中繼 URL。",
+    "needWss": "請使用以 wss:// 開頭的加密中繼 URL。",
+    "emptyUrl": "請輸入中繼 URL。",
     "removeAskTitle": "移除中繼 {{url}}",
     "removeAskBody": "是否也要產生新身分？",
     "removeKeepKeys": "否",
@@ -170,7 +174,13 @@
     "offline": "離線 - 請檢查網路。",
     "timeout": "逾時 - 中繼無回應，請檢查設定。",
     "loadError": "載入對話失敗",
-    "empty": "尚無對話"
+    "empty": "尚無對話",
+    "startLabel": "新訊息",
+    "startPlaceholder": "npub1…",
+    "start": "開啟",
+    "invalidTarget": "請輸入有效的 npub 或十六進位公鑰。",
+    "cannotMessageSelf": "無法傳送訊息給自己。",
+    "blockedTarget": "此使用者已遭封鎖。"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "上傳失敗。",
     "publishFailed": "發布失敗。",
     "invalidGeohash": "Geohash 無效。",
+    "locationMissing": "發佈前請先在地圖上選擇位置。",
     "editGeohashAria": "編輯 geohash"
   },
   "feedArticle": {
-    "deleted": "已刪除 - 同步至中繼",
-    "deletedAria": "已刪除貼文",
     "openPost": "開啟貼文",
     "sendReaction": "傳送反應",
     "sendReactionCount": "傳送反應（{{count}}）",
@@ -275,7 +284,12 @@
     "blockingFailed": "封鎖失敗。",
     "offlineBlock": "離線 - 無法封鎖。",
     "deleteFailed": "刪除事件失敗。",
-    "publishFailedFallback": "發布失敗。"
+    "publishFailedFallback": "發布失敗。",
+    "srTitle": "貼文",
+    "copyLink": "複製連結",
+    "linkCopied": "已複製連結。",
+    "linkCopyFailed": "無法複製連結。",
+    "cancel": "取消"
   },
   "profileSheet": {
     "openPictureAria": "開啟大頭貼",

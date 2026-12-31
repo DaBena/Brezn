@@ -31,9 +31,6 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Apply patches
-        run: npm run apply-patches
-
       - name: Check lockfile install scripts
         run: npm run check:deps
 
@@ -57,7 +54,15 @@ jobs:
       - name: Install Playwright (Chromium)
         run: npx playwright install --with-deps chromium
 
+      - name: Start local Nostr relay
+        run: node scripts/e2e-relay/start.mjs
+
       - name: E2E smoke
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173/${{ github.event.repository.name }}/
+          BREZN_E2E_RELAY: '1'
         run: npm run test:e2e:preview
+
+      - name: Stop local Nostr relay
+        if: always()
+        run: node scripts/e2e-relay/stop.mjs

@@ -78,6 +78,7 @@
     "import": "インポート",
     "cancel": "キャンセル",
     "importFailed": "nsec をインポートできませんでした",
+    "invalidNsec": "有効な nsec ではありません。",
     "importReplaceConfirm": "読み込むと、この端末の身元が置き換わります。今の nsec を保存してから続けてください。",
     "passwordTitle": "パスワード保護",
     "passwordHint": "任意です。パスワードがあると、nsec は IndexedDB に AES-GCM 暗号文としてあります（PBKDF2-HMAC-SHA256、60万回）。パスワードと、解除後の鍵はメモリにあります。タブがバックグラウンドのまま15分たつと、Brezn はロックします。パスワードなしでは、nsec は IndexedDB に AES-GCM 暗号文としてあり、抽出不可のラップ鍵も同じ IndexedDB にあります。このサイトのスクリプトはそれを復号できます。",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "接続不可 • {{error}}",
     "statusAria": "リレー状態: {{state}}",
     "duplicate": "このリレーはすでにリストにあります。",
+    "invalidUrl": "有効なリレー URL を入力してください。",
+    "needWss": "wss:// で始まる暗号化されたリレー URL を使用してください。",
+    "emptyUrl": "リレー URL を入力してください。",
     "removeAskTitle": "リレー {{url}} を削除",
     "removeAskBody": "新しい身元も生成しますか?",
     "removeKeepKeys": "いいえ",
@@ -170,7 +174,13 @@
     "offline": "オフライン - 接続を確認してください。",
     "timeout": "タイムアウト - リレーが応答しません。",
     "loadError": "会話の読み込みに失敗しました",
-    "empty": "まだ会話がありません"
+    "empty": "まだ会話がありません",
+    "startLabel": "新しいメッセージ",
+    "startPlaceholder": "npub1…",
+    "start": "開く",
+    "invalidTarget": "有効な npub または hex 公開鍵を入力してください。",
+    "cannotMessageSelf": "自分自身にメッセージを送ることはできません。",
+    "blockedTarget": "このユーザーはブロックされています。"
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "アップロードに失敗しました。",
     "publishFailed": "投稿に失敗しました。",
     "invalidGeohash": "無効なジオハッシュ。",
+    "locationMissing": "投稿する前に地図で場所を選んでください。",
     "editGeohashAria": "ジオハッシュを編集"
   },
   "feedArticle": {
-    "deleted": "削除済み - リレーに反映中",
-    "deletedAria": "削除された投稿",
     "openPost": "投稿を開く",
     "sendReaction": "リアクション",
     "sendReactionCount": "リアクション ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "ブロックに失敗しました。",
     "offlineBlock": "オフライン - ユーザーをブロックできません。",
     "deleteFailed": "削除イベントを送信できませんでした。",
-    "publishFailedFallback": "投稿に失敗しました。"
+    "publishFailedFallback": "投稿に失敗しました。",
+    "srTitle": "投稿",
+    "copyLink": "リンクをコピー",
+    "linkCopied": "リンクをコピーしました。",
+    "linkCopyFailed": "リンクをコピーできませんでした。",
+    "cancel": "キャンセル"
   },
   "profileSheet": {
     "openPictureAria": "プロフィール画像を開く",

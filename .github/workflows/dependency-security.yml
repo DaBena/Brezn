@@ -25,9 +25,6 @@ jobs:
       - name: Install (no lifecycle scripts)
         run: npm ci
 
-      - name: Apply patches
-        run: npm run apply-patches
-
       - name: Check lockfile install scripts
         run: npm run check:deps
 

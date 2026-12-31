@@ -1,23 +1,19 @@
-import NDK, { NDKEvent } from '@nostr-dev-kit/ndk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BREZN_APP_STATE_LS_KEY } from './constants'
 import { setSavedGeo5 } from './lastLocation'
 import { grantBreznIndexedDbWrites } from './storage'
-import {
-  createNostrClient,
-  DEFAULT_RELAYS,
-  NDK_SIGNATURE_VALIDATION,
-  parseRelayUrlOrThrow,
-} from './nostrClient'
+import { createNostrClient, DEFAULT_RELAYS, parseRelayUrlOrThrow } from './nostrClient'
+import type { Event } from './nostrPrimitives'
+import type { RelayTransport } from './relayTransport'
 
-describe('nostrClient NDK / Vitest', () => {
+describe('nostrClient relay transport / Vitest', () => {
   beforeEach(() => {
     localStorage.clear()
     setSavedGeo5('u0m0m')
     grantBreznIndexedDbWrites()
   })
 
-  it('skips live ndk.connect when VITEST is set (avoids undici WebSocket vs jsdom EventTarget)', () => {
+  it('skips live relay sockets when VITEST is set (avoids undici WebSocket vs jsdom EventTarget)', () => {
     expect(process.env.VITEST).toBe('true')
     const client = createNostrClient()
     expect(client.getRelays().length).toBeGreaterThan(0)
@@ -26,16 +22,6 @@ describe('nostrClient NDK / Vitest', () => {
   it('treats relays as ready in Vitest because live sockets stay closed', async () => {
     const client = createNostrClient()
     await expect(client.whenRelaysReady(10)).resolves.toBe(true)
-  })
-
-  it('pins NDK signature verification to every event', () => {
-    expect(NDK_SIGNATURE_VALIDATION).toEqual({
-      initialValidationRatio: 1,
-      lowestValidationRatio: 1,
-    })
-    const ndk = new NDK({ ...NDK_SIGNATURE_VALIDATION })
-    expect(ndk.initialValidationRatio).toBe(1)
-    expect(ndk.lowestValidationRatio).toBe(1)
   })
 })
 
@@ -274,7 +260,7 @@ describe('nostrClient relays', () => {
     grantBreznIndexedDbWrites()
   })
 
-  it('returns NDK pool or bootstrap when no manual override', () => {
+  it('returns the pinned pool or bootstrap when no manual override', () => {
     const client = createNostrClient()
     const relays = client.getRelays()
     expect(relays.length).toBeGreaterThan(0)
@@ -386,27 +372,43 @@ describe('nostrClient media upload endpoint', () => {
 })
 
 describe('nostrClient NIP-56 report events', () => {
-  let publishSpy: ReturnType<typeof vi.spyOn>
-
   beforeEach(() => {
     localStorage.clear()
     setSavedGeo5('u0m0m')
     grantBreznIndexedDbWrites()
     vi.clearAllMocks()
-    publishSpy = vi.spyOn(NDKEvent.prototype, 'publish').mockImplementation(async function (
-      this: NDKEvent,
-    ) {
-      if (!this.id) this.id = 'c'.repeat(64)
-      return new Set() as Awaited<ReturnType<NDKEvent['publish']>>
-    })
   })
 
   afterEach(() => {
-    publishSpy.mockRestore()
+    vi.restoreAllMocks()
   })
 
   it('publishes NIP-56 report event with reason in content field', async () => {
-    const client = createNostrClient()
+    const published: Array<Pick<Event, 'kind' | 'content' | 'tags'>> = []
+    const transport: RelayTransport = {
+      liveConnectionsEnabled: false,
+      connect() {},
+      pinRelayUrls() {},
+      poolUrls() {
+        return []
+      },
+      connectedRelayCount() {
+        return 0
+      },
+      subscribe() {
+        return () => {}
+      },
+      async publishUnsigned(draft) {
+        published.push(draft)
+        return 'a'.repeat(64)
+      },
+      async publishSigned(event) {
+        published.push(event)
+        return event.id
+      },
+    }
+    const client = createNostrClient(transport)
+    client.setRelays(['wss://relay.example'])
     const targetPubkey = 'a'.repeat(64)
     const targetEventId = 'b'.repeat(64)
     const reportReason = 'Spam content'
@@ -420,7 +422,16 @@ describe('nostrClient NIP-56 report events', () => {
           ['e', targetEventId, 'other'],
         ],
       }),
-    ).resolves.toMatch(/^[a-f0-9]{64}$/i)
+    ).resolves.toBe('a'.repeat(64))
+    expect(published).toHaveLength(1)
+    expect(published[0]).toMatchObject({
+      kind: 1984,
+      content: reportReason,
+      tags: [
+        ['p', targetPubkey, 'other'],
+        ['e', targetEventId, 'other'],
+      ],
+    })
   })
 
   it('validates NIP-56 report event structure', () => {

@@ -297,6 +297,20 @@ describe('storage', () => {
   )
 
   it.skipIf(typeof indexedDB === 'undefined')(
+    'keeps one durable device key when consent is granted again during writes',
+    async () => {
+      const first = saveEncryptedJson('grant-race', { secret: 'aa'.repeat(32) }, ['secret'])
+      grantBreznIndexedDbWrites()
+      const second = saveEncryptedJson('grant-race-b', { secret: 'bb'.repeat(32) }, ['secret'])
+      await Promise.all([first, second])
+      const loadedA = await loadEncryptedJson('grant-race', { secret: '' }, ['secret'])
+      const loadedB = await loadEncryptedJson('grant-race-b', { secret: '' }, ['secret'])
+      expect(loadedA.secret).toBe('aa'.repeat(32))
+      expect(loadedB.secret).toBe('bb'.repeat(32))
+    },
+  )
+
+  it.skipIf(typeof indexedDB === 'undefined')(
     'shares one device key across parallel first writes',
     async () => {
       await Promise.all([

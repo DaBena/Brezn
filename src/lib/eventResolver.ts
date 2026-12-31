@@ -2,6 +2,7 @@ import type { Event } from './nostrPrimitives'
 import type { BreznNostrClient } from './nostrClient'
 import { threadRootEventId } from './nip10Thread'
 import { sanitizeRelayHints } from './noteDeepLink'
+import { runOnEoseUnlessClosed } from './relayEose'
 
 const CACHE_TTL_MS = 10 * 60 * 1000
 const CACHE_MAX = 300
@@ -73,21 +74,33 @@ function fetchIdsChunk(
       if (!idSet.has(lo)) return
       found[lo] = evt
     }
+    const onEose = () => {
+      runOnEoseUnlessClosed(
+        () => settled,
+        () => finish(false),
+      )
+    }
+    const onClose = () => {
+      finish(true)
+    }
     // Resolve by event id across all kinds (not only kind:1),
     // otherwise quoted nevent references (e.g. kind:20) fall back to external links.
     const filter = { ids, limit: ids.length }
-    if (relayUrls?.length && typeof client.subscribeGrouped === 'function') {
-      unsub = client.subscribeGrouped([filter], {
-        onevent: onEvent,
-        oneose: () => finish(false),
-        relayUrls,
-      })
-    } else {
-      unsub = client.subscribe(filter, {
-        onevent: onEvent,
-        oneose: () => finish(false),
-      })
-    }
+    const closer =
+      relayUrls?.length && typeof client.subscribeGrouped === 'function'
+        ? client.subscribeGrouped([filter], {
+            onevent: onEvent,
+            oneose: onEose,
+            onclose: onClose,
+            relayUrls,
+          })
+        : client.subscribe(filter, {
+            onevent: onEvent,
+            oneose: onEose,
+            onclose: onClose,
+          })
+    unsub = closer
+    if (settled) closer()
     timer.id = globalThis.setTimeout(() => finish(true), EVENT_RESOLVE_TIMEOUT_MS)
   })
 }

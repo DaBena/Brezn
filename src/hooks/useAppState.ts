@@ -25,6 +25,8 @@ export function useAppState() {
       threadRoot?: Event
       /** Keep profile sheet mounted under the thread (e.g. opened post from profile). */
       retainProfileWhenOpeningThread?: boolean
+      /** Keep the thread sheet mounted under the profile (e.g. opened author from a thread). */
+      retainThreadWhenOpeningProfile?: boolean
       dmTargetPubkey?: string
       profilePubkey?: string
     },
@@ -35,6 +37,15 @@ export function useAppState() {
       setDmOpen(false)
       setDmTargetPubkey(null)
       setThreadRoot(options.threadRoot)
+      return
+    }
+
+    if (type === 'profile' && options?.profilePubkey && options.retainThreadWhenOpeningProfile) {
+      setIsComposerOpen(false)
+      setFilterOpen(false)
+      setDmOpen(false)
+      setDmTargetPubkey(null)
+      setProfilePubkey(options.profilePubkey)
       return
     }
 

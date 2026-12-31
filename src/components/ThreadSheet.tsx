@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { nip19, type Event } from '../lib/nostrPrimitives'
+import type { Event } from '../lib/nostrPrimitives'
+import { noteShareUrl } from '../lib/noteDeepLink'
 import type { BreznNostrClient } from '../lib/nostrClient'
 import type { GeoPoint } from '../lib/geo'
 import { calculateApproxDistance } from '../lib/geo'
-import { buttonBase, reactionButtonClasses } from '../lib/buttonStyles'
-import { NOSTR_KINDS } from '../lib/breznNostr'
-import { nip56ReportTags } from '../lib/nip56'
+import { buttonBase } from '../lib/buttonStyles'
+import { publishReportAndBlock } from '../lib/blockUser'
 import { useReplies } from '../hooks/useReplies'
 import { useProfiles, type Profile } from '../hooks/useProfiles'
 import { useToast } from './ToastContext'
@@ -17,16 +17,19 @@ import { isNip52CalendarKind } from '../lib/nip52'
 import { PostIdentity } from './PostIdentity'
 import { DistanceLabel } from './DistanceLabel'
 import { feedEventCardPlainText } from '../lib/feedContentPreview'
-import { formatEventCardTimestamp, shortNpub } from '../lib/nostrUtils'
+import { formatEventCardTimestamp } from '../lib/nostrUtils'
+import { mergeProfileRecords, nicknameFromEvent } from '../lib/profileMeta'
 import { sheetPostCardClass } from '../lib/uiClasses'
 import { replyDepthById, replyIndentClass } from '../lib/nip10Thread'
-import { HeartIcon } from './HeartIcon'
+import { BlockReportForm } from './BlockReportForm'
+import { BlockUserButton } from './BlockUserButton'
+import { ReactionButton } from './ReactionButton'
 
 function PostCard(props: {
   evt: Event
   viewerPoint: GeoPoint | null
   client: BreznNostrClient
-  profile?: { pubkey: string; name?: string; picture?: string; about?: string }
+  profile?: Profile
   onOpenProfile?: (pubkey: string) => void
   onOpenThread?: (evt: Event) => void
 }) {
@@ -39,6 +42,7 @@ function PostCard(props: {
           <PostIdentity
             pubkey={evt.pubkey}
             profile={profile}
+            displayNameOverride={nicknameFromEvent(evt)}
             onClick={onOpenProfile ? () => onOpenProfile(evt.pubkey) : undefined}
             onAvatarClick={onOpenProfile ? () => onOpenProfile(evt.pubkey) : undefined}
             avatarSize="large"
@@ -88,6 +92,7 @@ export function ThreadSheet(props: {
   onThreadRepliesChange?: (noteIds: string[]) => void
   onOpenProfile?: (pubkey: string) => void
   onOpenThread?: (evt: Event) => void
+  zIndexClassName?: string
 }) {
   const {
     open,
@@ -108,6 +113,7 @@ export function ThreadSheet(props: {
     onThreadRepliesChange,
     onOpenProfile,
     onOpenThread,
+    zIndexClassName,
   } = props
   const { t } = useTranslation()
   const { showToast } = useToast()
@@ -140,22 +146,8 @@ export function ThreadSheet(props: {
   const profilesByPubkey = useMemo(() => {
     const out = new Map<string, Profile>()
     for (const pk of allPubkeys) {
-      const s = subProfilesByPubkey.get(pk)
-      const f = feedProfilesByPubkey.get(pk)
-      if (!f) {
-        if (s) out.set(pk, s)
-        continue
-      }
-      if (!s) {
-        out.set(pk, f)
-        continue
-      }
-      out.set(pk, {
-        pubkey: pk,
-        name: s.name ?? f.name,
-        picture: s.picture ?? f.picture,
-        about: s.about ?? f.about,
-      })
+      const merged = mergeProfileRecords(subProfilesByPubkey.get(pk), feedProfilesByPubkey.get(pk))
+      if (merged) out.set(pk, merged)
     }
     return out
   }, [allPubkeys, subProfilesByPubkey, feedProfilesByPubkey])
@@ -198,10 +190,8 @@ export function ThreadSheet(props: {
   const [blockState, setBlockState] = useState<'idle' | 'blocking'>('idle')
   const [showReportField, setShowReportField] = useState(false)
   const [reportReason, setReportReason] = useState('')
-  const reportTextareaRef = useRef<HTMLTextAreaElement>(null)
   const [reportingReplyId, setReportingReplyId] = useState<string | null>(null)
   const [replyReportReason, setReplyReportReason] = useState('')
-  const replyReportTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Automatically close thread if the user is blocked
   useEffect(() => {
@@ -209,13 +199,6 @@ export function ThreadSheet(props: {
       onClose()
     }
   }, [isBlocked, isOwnPost, onClose])
-
-  // Focus textarea when report field is shown
-  useEffect(() => {
-    if (showReportField && reportTextareaRef.current) {
-      reportTextareaRef.current.focus()
-    }
-  }, [showReportField])
 
   async function handleDelete() {
     if (!onDelete) return
@@ -237,15 +220,12 @@ export function ThreadSheet(props: {
     }
   }
 
-  async function handleBlockUser() {
-    if (!onBlockUser) return
-    if (isOwnPost) return
-    if (isBlocked) return
-    // Show report field and hide post
-    setShowReportField(true)
-  }
-
-  async function handleBlock() {
+  async function confirmBlock(opts: {
+    pubkey: string
+    eventId?: string
+    reason: string
+    closeAfter: boolean
+  }) {
     if (!onBlockUser) return
     if (isOffline) {
       showToast(t('thread.offlineBlock'), 'error')
@@ -254,58 +234,22 @@ export function ThreadSheet(props: {
 
     setBlockState('blocking')
     try {
-      // Send NIP-56 report event if reason is provided
-      if (reportReason.trim()) {
-        await client.publish({
-          kind: NOSTR_KINDS.report,
-          content: reportReason.trim(), // NIP-56: Report reason goes in content field
-          tags: nip56ReportTags(root.pubkey, root.id),
-        })
-      }
-
-      // Block the user
-      await onBlockUser(root.pubkey)
+      await publishReportAndBlock({
+        client,
+        pubkey: opts.pubkey,
+        eventId: opts.eventId,
+        reason: opts.reason,
+        onBlockUser: async (pubkey) => {
+          await onBlockUser(pubkey)
+        },
+      })
       setBlockState('idle')
       setShowReportField(false)
-      setReportReason('') // Resetting UI state (report was already sent if reason was provided)
-      showToast(t('thread.userBlocked'))
-      onClose()
-    } catch (e) {
-      setBlockState('idle')
-      const msg = e instanceof Error ? e.message : t('thread.blockingFailed')
-      showToast(msg, 'error')
-    }
-  }
-
-  function handleBlockReply(replyId: string) {
-    if (!onBlockUser) return
-    setReportingReplyId(replyId)
-  }
-
-  async function handleBlockReplyWithReport(reply: Event) {
-    if (!onBlockUser) return
-    if (isOffline) {
-      showToast(t('thread.offlineBlock'), 'error')
-      return
-    }
-
-    setBlockState('blocking')
-    try {
-      // Send NIP-56 report event if reason is provided
-      if (replyReportReason.trim()) {
-        await client.publish({
-          kind: NOSTR_KINDS.report,
-          content: replyReportReason.trim(), // NIP-56: Report reason goes in content field
-          tags: nip56ReportTags(reply.pubkey, reply.id),
-        })
-      }
-
-      // Block the user
-      await onBlockUser(reply.pubkey)
-      setBlockState('idle')
+      setReportReason('')
       setReportingReplyId(null)
-      setReplyReportReason('') // Resetting UI state (report was already sent if reason was provided)
+      setReplyReportReason('')
       showToast(t('thread.userBlocked'))
+      if (opts.closeAfter) onClose()
     } catch (e) {
       setBlockState('idle')
       const msg = e instanceof Error ? e.message : t('thread.blockingFailed')
@@ -316,6 +260,23 @@ export function ThreadSheet(props: {
   return (
     <Sheet
       open={open}
+      ariaLabel={t('thread.srTitle')}
+      zIndexClassName={zIndexClassName}
+      headerEnd={
+        <button
+          type="button"
+          onClick={() => {
+            const href = noteShareUrl(root.id, window.location.href, import.meta.env.BASE_URL)
+            void navigator.clipboard.writeText(href).then(
+              () => showToast(t('thread.linkCopied')),
+              () => showToast(t('thread.linkCopyFailed'), 'error'),
+            )
+          }}
+          className={`rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
+        >
+          {t('thread.copyLink')}
+        </button>
+      }
       titleElement={
         isOwnPost && onDelete ? (
           <button
@@ -342,31 +303,11 @@ export function ThreadSheet(props: {
             </span>
           </button>
         ) : !isOwnPost && onBlockUser && !isBlocked && !showReportField ? (
-          <button
-            type="button"
-            onClick={() => void handleBlockUser()}
+          <BlockUserButton
+            onClick={() => setShowReportField(true)}
             disabled={blockState === 'blocking'}
-            aria-label={t('thread.blockUserAria')}
-            className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
-            title={t('thread.blockUserTitle')}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              aria-hidden="true"
-              className="opacity-90"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-            </svg>
-            <span>{blockState === 'blocking' ? '…' : t('thread.block')}</span>
-          </button>
+            busy={blockState === 'blocking'}
+          />
         ) : null
       }
       onClose={onClose}
@@ -377,31 +318,26 @@ export function ThreadSheet(props: {
             {deleteError}
           </div>
         ) : null}
-        {/* Show post and interactions, or show report field */}
         {showReportField && !isOwnPost && onBlockUser && !isBlocked ? (
-          <div className="space-y-2">
-            <div className="text-xs font-semibold text-brezn-muted">
-              {t('thread.blockHeading', { label: shortNpub(nip19.npubEncode(root.pubkey), 8, 4) })}
-            </div>
-            <div className="text-xs text-brezn-text">{t('thread.reportHint')}</div>
-            <textarea
-              ref={reportTextareaRef}
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder={t('thread.reportReason')}
-              className="w-full min-h-[80px] resize-none border border-brezn-text p-2 text-base outline-none"
-              disabled={blockState === 'blocking' || isOffline}
-            />
-            <div className="flex justify-center">
-              <button
-                onClick={() => void handleBlock()}
-                disabled={blockState === 'blocking' || isOffline}
-                className={`w-1/2 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
-              >
-                {blockState === 'blocking' ? t('thread.blocking') : t('thread.block')}
-              </button>
-            </div>
-          </div>
+          <BlockReportForm
+            pubkey={root.pubkey}
+            reason={reportReason}
+            onReasonChange={setReportReason}
+            onCancel={() => {
+              setShowReportField(false)
+              setReportReason('')
+            }}
+            onConfirm={() =>
+              void confirmBlock({
+                pubkey: root.pubkey,
+                eventId: root.id,
+                reason: reportReason,
+                closeAfter: true,
+              })
+            }
+            blocking={blockState === 'blocking'}
+            isOffline={isOffline}
+          />
         ) : (
           <div>
             <PostCard
@@ -417,31 +353,17 @@ export function ThreadSheet(props: {
                 {t('thread.replies', { count: replyCount })}
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onReact(root)}
-                  disabled={!canReact || Boolean(reactionsByNoteId[root.id]?.viewerReacted)}
-                  className={reactionButtonClasses(
-                    Boolean(reactionsByNoteId[root.id]?.viewerReacted),
-                    canReact,
-                  )}
-                  aria-label={
-                    reactionsByNoteId[root.id]?.total
-                      ? t('feedArticle.sendReactionCount', {
-                          count: reactionsByNoteId[root.id]?.total ?? 0,
-                        })
-                      : t('feedArticle.sendReaction')
-                  }
-                >
-                  <HeartIcon liked={Boolean(reactionsByNoteId[root.id]?.viewerReacted)} />
-                  <span className="font-mono">{reactionsByNoteId[root.id]?.total ?? 0}</span>
-                </button>
+                <ReactionButton
+                  total={reactionsByNoteId[root.id]?.total ?? 0}
+                  viewerReacted={Boolean(reactionsByNoteId[root.id]?.viewerReacted)}
+                  canReact={canReact}
+                  onReact={() => onReact(root)}
+                />
               </div>
             </div>
           </div>
         )}
 
-        {/* Hide replies and reply input when report field is shown */}
         {!showReportField ? (
           <>
             <div>
@@ -459,33 +381,26 @@ export function ThreadSheet(props: {
                     return (
                       <div key={r.id} className={`space-y-2 ${indentClass}`}>
                         {isReportingReply && !isReplyOwnPost && onBlockUser && !isReplyBlocked ? (
-                          <div className="space-y-2 rounded-lg border border-brezn-border bg-brezn-panel p-3">
-                            <div className="text-xs font-semibold text-brezn-muted">
-                              {t('thread.blockHeading', {
-                                label: shortNpub(nip19.npubEncode(r.pubkey), 8, 4),
-                              })}
-                            </div>
-                            <div className="text-xs text-brezn-text">{t('thread.reportHint')}</div>
-                            <textarea
-                              ref={replyReportTextareaRef}
-                              value={replyReportReason}
-                              onChange={(e) => setReplyReportReason(e.target.value)}
-                              placeholder={t('thread.reportReason')}
-                              className="w-full min-h-[80px] resize-none border border-brezn-text p-2 text-base outline-none"
-                              disabled={blockState === 'blocking' || isOffline}
-                            />
-                            <div className="flex justify-center">
-                              <button
-                                onClick={() => void handleBlockReplyWithReport(r)}
-                                disabled={blockState === 'blocking' || isOffline}
-                                className={`w-1/2 rounded-xl px-3 py-2 text-xs font-semibold ${buttonBase}`}
-                              >
-                                {blockState === 'blocking'
-                                  ? t('thread.blocking')
-                                  : t('thread.block')}
-                              </button>
-                            </div>
-                          </div>
+                          <BlockReportForm
+                            pubkey={r.pubkey}
+                            reason={replyReportReason}
+                            onReasonChange={setReplyReportReason}
+                            onCancel={() => {
+                              setReportingReplyId(null)
+                              setReplyReportReason('')
+                            }}
+                            onConfirm={() =>
+                              void confirmBlock({
+                                pubkey: r.pubkey,
+                                eventId: r.id,
+                                reason: replyReportReason,
+                                closeAfter: false,
+                              })
+                            }
+                            blocking={blockState === 'blocking'}
+                            isOffline={isOffline}
+                            framed
+                          />
                         ) : (
                           <article className={sheetPostCardClass}>
                             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -493,6 +408,7 @@ export function ThreadSheet(props: {
                                 <PostIdentity
                                   pubkey={r.pubkey}
                                   profile={replyProfile}
+                                  displayNameOverride={nicknameFromEvent(r)}
                                   onClick={
                                     onOpenProfile ? () => onOpenProfile(r.pubkey) : undefined
                                   }
@@ -502,34 +418,15 @@ export function ThreadSheet(props: {
                                   avatarSize="large"
                                 />
                                 {!isReplyOwnPost && onBlockUser && !isReplyBlocked ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleBlockReply(r.id)}
+                                  <BlockUserButton
+                                    compact
+                                    onClick={() => setReportingReplyId(r.id)}
                                     disabled={blockState === 'blocking' || isOffline}
-                                    aria-label={t('thread.blockUserAria')}
-                                    className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${buttonBase}`}
-                                    title={t('thread.blockUserTitle')}
-                                  >
-                                    <svg
-                                      viewBox="0 0 24 24"
-                                      width="12"
-                                      height="12"
-                                      aria-hidden="true"
-                                      className="opacity-90"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    >
-                                      <circle cx="12" cy="12" r="10" />
-                                      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-                                    </svg>
-                                  </button>
+                                  />
                                 ) : null}
                               </div>
                               <span className="shrink-0 text-[11px] text-brezn-text">
-                                {new Date(r.created_at * 1000).toLocaleString()}
+                                {formatEventCardTimestamp(r.created_at)}
                                 {(() => {
                                   const dist = viewerPoint
                                     ? calculateApproxDistance(r, viewerPoint)
@@ -550,31 +447,13 @@ export function ThreadSheet(props: {
                                   onOpenProfile={onOpenProfile}
                                 />
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => onReact(r)}
-                                disabled={
-                                  !canReact || Boolean(reactionsByNoteId[r.id]?.viewerReacted)
-                                }
-                                className={`shrink-0 ${reactionButtonClasses(
-                                  Boolean(reactionsByNoteId[r.id]?.viewerReacted),
-                                  canReact,
-                                )}`}
-                                aria-label={
-                                  reactionsByNoteId[r.id]?.total
-                                    ? t('feedArticle.sendReactionCount', {
-                                        count: reactionsByNoteId[r.id]?.total ?? 0,
-                                      })
-                                    : t('feedArticle.sendReaction')
-                                }
-                              >
-                                <HeartIcon
-                                  liked={Boolean(reactionsByNoteId[r.id]?.viewerReacted)}
-                                />
-                                <span className="font-mono">
-                                  {reactionsByNoteId[r.id]?.total ?? 0}
-                                </span>
-                              </button>
+                              <ReactionButton
+                                className="shrink-0"
+                                total={reactionsByNoteId[r.id]?.total ?? 0}
+                                viewerReacted={Boolean(reactionsByNoteId[r.id]?.viewerReacted)}
+                                canReact={canReact}
+                                onReact={() => onReact(r)}
+                              />
                             </div>
                           </article>
                         )}

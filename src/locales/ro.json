@@ -78,6 +78,7 @@
     "import": "Importă",
     "cancel": "Anulează",
     "importFailed": "Importul nsec a eșuat",
+    "invalidNsec": "Acesta nu este un nsec valid.",
     "importReplaceConfirm": "Importul înlocuiește identitatea de pe acest dispozitiv. Continuă doar dacă ai salvat nsec-ul actual.",
     "passwordTitle": "Protecție cu parolă",
     "passwordHint": "Opțional. Cu parolă, nsec-ul tău stă în IndexedDB ca text cifrat AES-GCM (PBKDF2-HMAC-SHA256, 600.000 de runde). Parola, iar după deblocare și cheia, stau în memorie. Brezn se blochează când fila rămâne în fundal 15 minute. Fără parolă, nsec-ul stă în IndexedDB ca text cifrat AES-GCM, cu o cheie de învelire neextractibilă în același IndexedDB. Scriptul de pe acest site îl poate decripta.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "inaccesibil • {{error}}",
     "statusAria": "Stare relay: {{state}}",
     "duplicate": "Acest relay este deja în listă.",
+    "invalidUrl": "Introdu un URL de relay valid.",
+    "needWss": "Folosește un URL de relay criptat care începe cu wss://.",
+    "emptyUrl": "Introdu un URL de relay.",
     "removeAskTitle": "Elimină relay-ul {{url}}",
     "removeAskBody": "Vrei să generezi și o identitate nouă?",
     "removeAskLoss": "Asta înlocuiește nsec-ul de pe acest dispozitiv. Pierzi accesul la mesajele directe și nu mai poți publica sau gestiona postări ca această identitate. Postările deja aflate pe relay-uri rămân acolo, sub vechea identitate.",
@@ -170,7 +174,13 @@
     "offline": "Offline - verifică conexiunea la internet.",
     "timeout": "Timp expirat - relay-urile nu răspund. Verifică setările relay-urilor.",
     "loadError": "Eroare la încărcarea conversațiilor",
-    "empty": "Nicio conversație încă"
+    "empty": "Nicio conversație încă",
+    "startLabel": "Mesaj nou",
+    "startPlaceholder": "npub1…",
+    "start": "Deschide",
+    "invalidTarget": "Introdu un npub sau un pubkey hex valid.",
+    "cannotMessageSelf": "Nu îți poți trimite un mesaj ție însuți.",
+    "blockedTarget": "Acest utilizator este blocat."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Încărcarea a eșuat.",
     "publishFailed": "Publicarea a eșuat.",
     "invalidGeohash": "Geohash invalid.",
+    "locationMissing": "Alege o locație pe hartă înainte de publicare.",
     "editGeohashAria": "Editează geohash"
   },
   "feedArticle": {
-    "deleted": "Șters - se propagă către relay-uri",
-    "deletedAria": "Postare ștearsă",
     "openPost": "Deschide postarea",
     "sendReaction": "Trimite reacție",
     "sendReactionCount": "Trimite reacție ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Blocarea a eșuat.",
     "offlineBlock": "Offline - utilizatorul nu poate fi blocat.",
     "deleteFailed": "Evenimentul de ștergere a eșuat.",
-    "publishFailedFallback": "Publicarea a eșuat."
+    "publishFailedFallback": "Publicarea a eșuat.",
+    "srTitle": "Postare",
+    "copyLink": "Copiază linkul",
+    "linkCopied": "Link copiat.",
+    "linkCopyFailed": "Linkul nu a putut fi copiat.",
+    "cancel": "Anulează"
   },
   "search": {
     "people": "Persoane",

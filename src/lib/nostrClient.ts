@@ -1,48 +1,37 @@
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils'
-import NDK from '@nostr-dev-kit/ndk'
-import { NDKEvent, NDKPrivateKeySigner, NDKRelaySet } from '@nostr-dev-kit/ndk'
-import type { NDKSubscription } from '@nostr-dev-kit/ndk'
+import { generateSecretKey, getPublicKey, nip19, type Event, type Filter } from './nostrPrimitives'
+import { createSimplePoolRelayTransport } from './simplePoolRelayTransport'
+import type { RelayTransport } from './relayTransport'
+import { createClientSettings } from './clientSettings'
+import { grantBreznIndexedDbWrites } from './storage'
 import {
-  generateSecretKey,
-  getPublicKey,
-  nip04,
-  nip19,
-  type Event,
-  type Filter,
-} from './nostrPrimitives'
-import {
-  NIP17_KINDS,
-  dmPeerFromRumor,
-  rumorToLogicalEvent,
-  unwrapGiftWrap,
-  verifyEvent,
-  wrapDirectMessage,
-} from './nip17'
-import { NOSTR_KINDS } from './breznNostr'
-import { ndkEventToBreznEvent } from './ndkEventUtils'
-import { normalizeMutedTerms } from './moderation'
-import {
-  loadJsonSync,
-  saveJsonSync,
-  loadEncryptedJson,
-  saveEncryptedJson,
-  syncBreznIndexedDbWriteConsentFromStorage,
-  isBreznStorageConsentGranted,
-  grantBreznIndexedDbWrites,
-  noteSkHexDurableInIndexedDb,
-  readIndexedDbValue,
-  scrubSkHexFromLocalStorageMirror,
-} from './storage'
-import { DEFAULT_NIP96_SERVER } from './mediaUpload'
-import {
-  DM_PEER_MODERATION_TEXT_MAX,
-  FOLLOWED_PUBKEYS_MAX,
-  GET_DM_PARTIAL_PER_RELAY_TIMEOUT_MS,
-  GET_DM_HISTORY_TIMEOUT_MS,
-  GET_MY_PROFILE_FETCH_TIMEOUT_MS,
-  IDENTITY_INIT_TIMEOUT_MS,
-  BREZN_APP_STATE_LS_KEY,
-} from './constants'
+  IdentityCorruptError,
+  IdentityLockedError,
+  IdentityPendingError,
+  getPasswordSession,
+  getPendingPasswordWrappedSk,
+  getStoredSkProtection,
+  initializeStateCache,
+  isIdentityStorageReady,
+  isIdentityVaultLocked,
+  loadState,
+  saveState,
+  saveStateDurable,
+  runVaultExclusive,
+  setIdentityVaultLocked,
+  setPasswordSession,
+  setPendingPasswordWrappedSk,
+  unlockIdentityVault,
+  whenIdentityReady,
+} from './identityStore'
+import { createDmClient } from './dmClient'
+import type {
+  Conversation,
+  DecryptedDM,
+  GetConversationsOptions,
+  GetDMsWithOptions,
+} from './dmClient'
+import { createProfileClient } from './profileClient'
 import {
   SK_PROTECTION_DEVICE,
   SK_PROTECTION_PASSWORD,
@@ -52,20 +41,11 @@ import {
   isDeviceWrappedSk,
   wrapSkWithPassword,
   openPasswordSession,
-  rewrapSkWithSession,
-  type PasswordSession,
 } from './skVault'
 
-const shouldConnectNdkRelays = typeof process === 'undefined' || process.env.VITEST !== 'true'
-
-function connectNdkRelays(ndk: NDK): void {
-  if (!shouldConnectNdkRelays) return
-  void ndk.connect(5000)
-}
-
 /**
- * Bootstrap relay URLs passed into `new NDK({ explicitRelayUrls })` when the user clears a manual relay list.
- * Brezn never enables NDK outbox mode and never auto-connects profile (NIP-65) relays—traffic stays on relays the user chose or these defaults until they override them.
+ * Bootstrap relay URLs used when the user clears a manual relay list.
+ * Brezn never enables outbox mode and never auto-connects profile (NIP-65) relays—traffic stays on relays the user chose or these defaults until they override them.
  */
 export const DEFAULT_RELAYS = [
   'wss://relay.damus.io',
@@ -79,109 +59,26 @@ export const DEFAULT_RELAYS = [
 /** Bump when DEFAULT_RELAYS gains URLs so older saved bootstrap lists pick them up once. */
 const BOOTSTRAP_RELAYS_REV = 1
 
-/** Keep Schnorr checks on every relay event. NDK would otherwise sample down toward 10%. */
-export const NDK_SIGNATURE_VALIDATION = {
-  initialValidationRatio: 1,
-  lowestValidationRatio: 1,
-} as const
-
-const LS_KEY = BREZN_APP_STATE_LS_KEY
-
-type StoredStateV1 = {
-  /**
-   * Secret key: plaintext hex only in RAM after unlock/load.
-   * On disk: device AES-GCM ciphertext (non-extractable wrap key in IndexedDB),
-   * or `v2:pbkdf2:…` when password protection is on. Not written as plaintext.
-   */
-  skHex?: string
-  /** Default `device` (obfuscation; non-extractable wrap key in IndexedDB). Optional `password` vault. */
-  skProtection?: SkProtection
-  pubkey?: string
-  npub?: string
-  mutedTerms: string[]
-  blockedPubkeys: string[]
-  followedPubkeys?: string[]
-  settings?: {
-    geohashLength?: number // 0-5, default: 2
-    mediaUploadEndpoint?: string
-    theme?: 'light' | 'dark' // 'light' or 'dark', default: 'dark'
-    /** If set (including `[]`), Brezn pins this list on NDK. If omitted, the bootstrap relay list above applies—still user-visible defaults only, no outbox / auto relay discovery. */
-    relays?: string[]
-    /** Last applied DEFAULT_RELAYS growth merge; custom lists are stamped and left alone. */
-    bootstrapRelaysRev?: number
-  }
-}
-
-export class IdentityLockedError extends Error {
-  constructor(message = 'Secret key is locked — enter your password to unlock') {
-    super(message)
-    this.name = 'IdentityLockedError'
-  }
-}
-
-/** Device-wrapped key present but not yet decrypted, or storage still initializing. */
-export class IdentityPendingError extends Error {
-  constructor(message = 'Secret key is still encrypted — wait for storage to finish loading') {
-    super(message)
-    this.name = 'IdentityPendingError'
-  }
-}
-
-/** Stored skHex is unreadable/corrupt; refuse to overwrite with a new random identity. */
-export class IdentityCorruptError extends Error {
-  constructor(
-    message = 'Stored secret key is unreadable. Import an nsec backup to recover — Brezn will not overwrite it.',
-  ) {
-    super(message)
-    this.name = 'IdentityCorruptError'
-  }
-}
-
-/**
- * Represents a conversation with another user.
- */
-export type Conversation = {
-  /** Other user's public key (64 hex chars) */
-  pubkey: string
-  /** Unix timestamp of last message (either direction) */
-  lastMessageAt: number
-  /** Preview of last message (first 50 chars, or '[encrypted]' if decryption failed) */
-  lastMessagePreview: string
-  /** Preview of the peer's most recent DM (same slice rules); empty if none decrypted inbound yet */
-  lastPeerPreview: string
-  /** Longer slice of that peer DM for keyword matching (see `DM_PEER_MODERATION_TEXT_MAX`) */
-  lastPeerTextForModeration: string
-  /** Unix timestamp of peer's most recent DM used for `lastPeerPreview` */
-  lastPeerMessageAt: number
-  /** Unix timestamp of viewer's most recent outbound DM to this peer */
-  lastViewerMessageAt: number
-}
-
-/** Options for `getConversations`. */
-export type GetConversationsOptions = {
-  /** Fires after each relay finishes (EOSE/timeout/close) so the UI can show partial results immediately. */
-  onProgress?: (conversations: Conversation[]) => void
-}
-
-/**
- * Represents a decrypted direct message.
- */
-export type DecryptedDM = {
-  /** Original encrypted event */
-  event: Event
-  /** Decrypted plaintext content */
-  decryptedContent: string
-  /** Whether the message was sent by the current user */
-  isFromMe: boolean
-  /** NIP-04 kind 4: ciphertext is not authenticated. */
-  legacy?: boolean
-}
-
-/** Options for `getDMsWith`. */
-export type GetDMsWithOptions = {
-  /** Fires after each relay finishes so the thread can render before slower relays complete. */
-  onProgress?: (messages: DecryptedDM[]) => void
-}
+export {
+  IdentityCorruptError,
+  IdentityLockedError,
+  IdentityPendingError,
+  getStoredSkProtection,
+  identityMaterialMayExistOnDisk,
+  isIdentityStorageReady,
+  isIdentityVaultLocked,
+  lockIdentityVault,
+  onIdentityVaultLocked,
+  unlockIdentityVault,
+  whenIdentityReady,
+  whenIdentityStorageSettled,
+} from './identityStore'
+export type {
+  Conversation,
+  DecryptedDM,
+  GetConversationsOptions,
+  GetDMsWithOptions,
+} from './dmClient'
 
 /**
  * Main client interface for Nostr operations in Brezn.
@@ -353,7 +250,7 @@ export type BreznNostrClient = {
 
   /**
    * Get theme preference ('light' or 'dark').
-   * @returns Theme preference, default: 'dark'
+   * @returns Theme preference, default: 'light'
    */
   getTheme(): 'light' | 'dark'
 
@@ -405,16 +302,26 @@ export type BreznNostrClient = {
 
   /**
    * Update profile metadata (kind 0 event).
-   * @param metadata - Profile data (name, picture, about)
+   * @param metadata - Profile data (name, displayName, picture, about)
    * @returns Promise resolving to event ID
    */
-  updateProfile(metadata: { name?: string; picture?: string; about?: string }): Promise<string>
+  updateProfile(metadata: {
+    name?: string
+    displayName?: string
+    picture?: string
+    about?: string
+  }): Promise<string>
 
   /**
    * Get own profile metadata from relays.
    * @returns Promise resolving to profile data or null if not found
    */
-  getMyProfile(): Promise<{ name?: string; picture?: string; about?: string } | null>
+  getMyProfile(): Promise<{
+    name?: string
+    displayName?: string
+    picture?: string
+    about?: string
+  } | null>
 
   /**
    * Set identity from an nsec (bech32-encoded secret key).
@@ -473,465 +380,6 @@ export function grantDiskPersistenceAndFlushState(
 
 function nowSec(): number {
   return Math.floor(Date.now() / 1000)
-}
-
-/** Lowercase hex pubkey from the first `p` tag (NIP-04 DM recipient). */
-function dmRecipientPubkeyLower(evt: Event): string | null {
-  const p = evt.tags.find((t) => t[0] === 'p' && typeof t[1] === 'string')?.[1]
-  return p && /^[0-9a-fA-F]{64}$/.test(p) ? p.toLowerCase() : null
-}
-
-function invokeSubscriptionOnevent(handler: (evt: Event) => void, raw: NDKEvent): void {
-  try {
-    handler(ndkEventToBreznEvent(raw))
-  } catch (err) {
-    console.warn('Brezn: error in subscription onevent handler:', err)
-  }
-}
-
-// State cache for fast synchronous access
-let stateCache: StoredStateV1 | null = null
-
-/** Password-wrapped ciphertext waiting for unlock (module-level; survives before client exists). */
-let pendingPasswordWrappedSk: string | null = null
-/** Active password session after unlock (derived wrap key in RAM only). */
-let passwordSession: PasswordSession | null = null
-let identityVaultLocked = false
-const identityVaultLockListeners = new Set<() => void>()
-
-/** Fires after a password vault locks (idle timeout or explicit lock). */
-export function onIdentityVaultLocked(listener: () => void): () => void {
-  identityVaultLockListeners.add(listener)
-  return () => {
-    identityVaultLockListeners.delete(listener)
-  }
-}
-
-function notifyIdentityVaultLocked(): void {
-  for (const listener of identityVaultLockListeners) listener()
-}
-
-export function isIdentityVaultLocked(): boolean {
-  return identityVaultLocked
-}
-
-/** Drops the in-memory signer of the latest client when the vault locks. */
-let clearUnlockedSigner: (() => void) | null = null
-
-/**
- * Drop plaintext from memory and require the password again.
- * No-op unless password protection is on and a wrapped blob is still available.
- * Does not rewrite the blob at rest.
- */
-export function lockIdentityVault(): boolean {
-  if (getStoredSkProtection() !== SK_PROTECTION_PASSWORD) return false
-  const wrapped = pendingPasswordWrappedSk
-  if (!wrapped || !isPasswordWrappedSk(wrapped)) return false
-  if (!passwordSession && identityVaultLocked) return false
-  passwordSession = null
-  identityVaultLocked = true
-  if (stateCache) {
-    stateCache = {
-      ...stateCache,
-      skHex: wrapped,
-      skProtection: SK_PROTECTION_PASSWORD,
-    }
-  }
-  clearUnlockedSigner?.()
-  notifyIdentityVaultLocked()
-  return true
-}
-
-export function getStoredSkProtection(): SkProtection {
-  const s = stateCache ?? readLocalAppState()
-  if (
-    s.skProtection === SK_PROTECTION_PASSWORD ||
-    isPasswordWrappedSk(s.skHex) ||
-    pendingPasswordWrappedSk
-  ) {
-    return SK_PROTECTION_PASSWORD
-  }
-  return SK_PROTECTION_DEVICE
-}
-
-/**
- * Unlock a password-protected identity before or after the client is created.
- * Updates `stateCache` with plaintext `skHex` for the session.
- */
-export async function unlockIdentityVault(password: string): Promise<void> {
-  const wrapped =
-    pendingPasswordWrappedSk ??
-    (stateCache?.skHex && isPasswordWrappedSk(stateCache.skHex) ? stateCache.skHex : null)
-
-  if (!wrapped) throw new Error('No password-protected key to unlock')
-
-  const session = await openPasswordSession(wrapped, password)
-  passwordSession = session
-  pendingPasswordWrappedSk = await rewrapSkWithSession(session)
-  identityVaultLocked = false
-
-  const pubkey = getPublicKey(hexToBytes(session.skHex))
-  const npub = nip19.npubEncode(pubkey)
-  const prev = stateCache ?? { mutedTerms: [], blockedPubkeys: [] }
-  stateCache = {
-    ...prev,
-    skHex: session.skHex,
-    skProtection: SK_PROTECTION_PASSWORD,
-    pubkey: prev.pubkey ?? pubkey,
-    npub: prev.npub ?? npub,
-  }
-}
-
-/** Lock flags only. Callers persist session state themselves — this result is not stored. */
-function noteVaultLockFromLoadedState(loaded: StoredStateV1): void {
-  const sk = loaded.skHex
-  if (typeof sk === 'string' && isPasswordWrappedSk(sk)) {
-    pendingPasswordWrappedSk = sk
-    identityVaultLocked = true
-    return
-  }
-  // Protection flag without the blob yet (localStorage mirror). Stay locked until IndexedDB settles.
-  if (
-    loaded.skProtection === SK_PROTECTION_PASSWORD &&
-    !passwordSession &&
-    !identityStorageInitFinished
-  ) {
-    identityVaultLocked = true
-    return
-  }
-  if (passwordSession && isLegacyPlainSkHex(sk)) {
-    identityVaultLocked = false
-  }
-}
-
-function sessionStateFromLoaded(loaded: StoredStateV1): StoredStateV1 {
-  const sk = loaded.skHex
-  const markLocked =
-    isPasswordWrappedSk(sk) ||
-    (loaded.skProtection === SK_PROTECTION_PASSWORD &&
-      !passwordSession &&
-      !identityStorageInitFinished)
-  noteVaultLockFromLoadedState(loaded)
-  if (markLocked && loaded.skProtection !== SK_PROTECTION_PASSWORD) {
-    return { ...loaded, skProtection: SK_PROTECTION_PASSWORD }
-  }
-  return loaded
-}
-
-function payloadHasSecret(next: StoredStateV1 | null | undefined): boolean {
-  if (!next?.skHex) return pendingPasswordWrappedSk != null
-  return (
-    isLegacyPlainSkHex(next.skHex) ||
-    isPasswordWrappedSk(next.skHex) ||
-    isDeviceWrappedSk(next.skHex) ||
-    pendingPasswordWrappedSk != null
-  )
-}
-
-function sameJson(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-}
-
-/** IndexedDB wins for the secret. In-memory edits win only when they differ from the LS snapshot. */
-function mergeIdentityState(
-  base: StoredStateV1,
-  ls: StoredStateV1,
-  memory: StoredStateV1 | null,
-): StoredStateV1 {
-  const memoryPlain = Boolean(memory?.skHex && isLegacyPlainSkHex(memory.skHex))
-  const skHex =
-    (memoryPlain ? memory?.skHex : undefined) ??
-    (typeof base.skHex === 'string' && base.skHex ? base.skHex : undefined) ??
-    (typeof memory?.skHex === 'string' && memory.skHex ? memory.skHex : undefined)
-
-  const pick = <T>(
-    memoryVal: T | undefined,
-    lsVal: T | undefined,
-    baseVal: T | undefined,
-  ): T | undefined => {
-    if (memory && memoryVal !== undefined && !sameJson(memoryVal, lsVal)) return memoryVal
-    return baseVal ?? memoryVal ?? lsVal
-  }
-
-  return {
-    mutedTerms: pick(memory?.mutedTerms, ls.mutedTerms, base.mutedTerms) ?? [],
-    blockedPubkeys: pick(memory?.blockedPubkeys, ls.blockedPubkeys, base.blockedPubkeys) ?? [],
-    followedPubkeys: pick(memory?.followedPubkeys, ls.followedPubkeys, base.followedPubkeys),
-    settings: pick(memory?.settings, ls.settings, base.settings),
-    pubkey: memoryPlain
-      ? (memory?.pubkey ?? base.pubkey ?? ls.pubkey)
-      : (base.pubkey ?? memory?.pubkey ?? ls.pubkey),
-    npub: memoryPlain
-      ? (memory?.npub ?? base.npub ?? ls.npub)
-      : (base.npub ?? memory?.npub ?? ls.npub),
-    skProtection: memoryPlain
-      ? (memory?.skProtection ?? base.skProtection ?? ls.skProtection)
-      : (base.skProtection ?? memory?.skProtection ?? ls.skProtection),
-    skHex,
-  }
-}
-
-/** True after IndexedDB (or a definitive read failure) has finished. */
-let identityStorageInitFinished = false
-/** A secret was seen in LS or IndexedDB. Keyless writes must not replace it. */
-let secretWasPresent = false
-let identityInitPromise: Promise<void> | null = null
-
-export function isIdentityStorageReady(): boolean {
-  return identityStorageInitFinished
-}
-
-/** Pubkey, password flag, or any skHex — IndexedDB may still hold the only secret. */
-export function identityMaterialMayExistOnDisk(): boolean {
-  const s = stateCache ?? readLocalAppState()
-  if (s.pubkey || s.npub) return true
-  if (s.skProtection === SK_PROTECTION_PASSWORD) return true
-  if (typeof s.skHex === 'string' && s.skHex.length > 0) return true
-  return pendingPasswordWrappedSk != null
-}
-
-function initializeStateCache(): Promise<void> {
-  if (!identityInitPromise) {
-    identityInitPromise = runInitializeStateCache().catch((err) => {
-      console.warn('Identity storage init failed:', err)
-      identityStorageInitFinished = true
-    })
-  }
-  return identityInitPromise
-}
-
-/** Settings mirror only. A secret stored the old way in localStorage is discarded. */
-function readLocalAppState(): StoredStateV1 {
-  const loaded = loadJsonSync<StoredStateV1>(LS_KEY, { mutedTerms: [], blockedPubkeys: [] })
-  if (typeof loaded.skHex !== 'string' || !loaded.skHex) return loaded
-  scrubSkHexFromLocalStorageMirror()
-  const rest = { ...loaded }
-  delete rest.skHex
-  return rest
-}
-
-async function runInitializeStateCache(): Promise<void> {
-  const ls = readLocalAppState()
-
-  let idbReadable = false
-  let fromIdb: StoredStateV1 | null = null
-
-  if (isBreznStorageConsentGranted()) {
-    const rec = await readIndexedDbValue<StoredStateV1>(LS_KEY)
-    if (rec.ok) {
-      idbReadable = true
-      if (rec.value && typeof rec.value === 'object' && !Array.isArray(rec.value)) {
-        const storedSk = rec.value.skHex
-        if (typeof storedSk === 'string' && storedSk.length > 0 && !isLegacyPlainSkHex(storedSk)) {
-          secretWasPresent = true
-        }
-        fromIdb = await loadEncryptedJson<StoredStateV1>(
-          LS_KEY,
-          { mutedTerms: [], blockedPubkeys: [] },
-          ['skHex'],
-        )
-      }
-    }
-  }
-
-  // Read memory after the await so edits made while IndexedDB was in flight are kept.
-  const memoryAtMerge = stateCache
-  const merged = mergeIdentityState(fromIdb ?? ls, ls, memoryAtMerge)
-  if (payloadHasSecret(merged)) secretWasPresent = true
-  stateCache = sessionStateFromLoaded(merged)
-
-  if (isBreznStorageConsentGranted() && idbReadable) {
-    noteSkHexDurableInIndexedDb()
-  }
-
-  if (
-    stateCache &&
-    stateCache.skProtection === SK_PROTECTION_PASSWORD &&
-    !pendingPasswordWrappedSk &&
-    !isPasswordWrappedSk(stateCache.skHex)
-  ) {
-    identityVaultLocked = false
-  }
-
-  identityStorageInitFinished = true
-
-  if (memoryAtMerge !== null && isBreznStorageConsentGranted() && stateCache) {
-    try {
-      await persistStateEncrypted(stateCache)
-    } catch (err) {
-      console.warn('Failed to flush identity state after storage init:', err)
-    }
-  }
-}
-
-/**
- * Timeout path: fill settings from the mirror so the UI can paint.
- * IndexedDB init is still allowed to finish and win. Cleartext secrets in the mirror are not loaded.
- */
-function fallbackStateFromLocalStorage(): void {
-  if (stateCache !== null) return
-  stateCache = sessionStateFromLoaded(readLocalAppState())
-}
-
-if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-  syncBreznIndexedDbWriteConsentFromStorage()
-}
-
-/**
- * Resolves when IndexedDB identity init has settled (no timeout).
- * Callers that must not mint or drop a key wait on this.
- */
-export const whenIdentityStorageSettled: Promise<void> =
-  typeof window !== 'undefined' ? initializeStateCache().then(() => {}) : Promise.resolve()
-
-/**
- * Resolves when identity/storage init finished, or after a timeout so the shell can paint.
- * The timeout does not scrub secrets and does not mark storage ready.
- */
-export const whenIdentityReady: Promise<void> =
-  typeof window !== 'undefined'
-    ? Promise.race([
-        whenIdentityStorageSettled,
-        new Promise<void>((resolve) => {
-          setTimeout(() => {
-            fallbackStateFromLocalStorage()
-            resolve()
-          }, IDENTITY_INIT_TIMEOUT_MS)
-        }),
-      ])
-    : Promise.resolve()
-
-function loadState(): StoredStateV1 {
-  if (stateCache !== null) {
-    return stateCache
-  }
-  const loaded = readLocalAppState()
-  stateCache = sessionStateFromLoaded(loaded)
-
-  if (loaded.skHex && (isDeviceWrappedSk(loaded.skHex) || isPasswordWrappedSk(loaded.skHex))) {
-    initializeStateCache().catch(() => {
-      // Ignore errors
-    })
-  }
-
-  return stateCache
-}
-
-function canPersistState(): boolean {
-  return typeof localStorage !== 'undefined'
-}
-
-async function persistStateEncrypted(next: StoredStateV1): Promise<boolean> {
-  if (secretWasPresent && !payloadHasSecret(next)) {
-    throw new Error('Refusing to overwrite a stored secret key with keyless state')
-  }
-
-  const forDisk: StoredStateV1 = { ...next }
-
-  if (next.skProtection === SK_PROTECTION_PASSWORD || passwordSession || pendingPasswordWrappedSk) {
-    forDisk.skProtection = SK_PROTECTION_PASSWORD
-    if (passwordSession && isLegacyPlainSkHex(next.skHex)) {
-      passwordSession = { ...passwordSession, skHex: next.skHex! }
-      const wrapped = await rewrapSkWithSession(passwordSession)
-      pendingPasswordWrappedSk = wrapped
-      forDisk.skHex = wrapped
-    } else if (pendingPasswordWrappedSk) {
-      forDisk.skHex = pendingPasswordWrappedSk
-    } else if (next.skHex && isPasswordWrappedSk(next.skHex)) {
-      forDisk.skHex = next.skHex
-    } else {
-      throw new Error('Cannot persist password-protected key without an active session or blob')
-    }
-  } else {
-    forDisk.skProtection = SK_PROTECTION_DEVICE
-  }
-
-  const idbOk = await saveEncryptedJson(
-    LS_KEY,
-    forDisk,
-    forDisk.skProtection === SK_PROTECTION_PASSWORD ? [] : ['skHex'],
-  )
-  if (!idbOk) {
-    throw new Error('IndexedDB did not accept identity state')
-  }
-  if (payloadHasSecret(forDisk) || payloadHasSecret(next)) {
-    secretWasPresent = true
-    noteSkHexDurableInIndexedDb()
-  }
-  return true
-}
-
-/** Serializes durable writes; each job persists the latest `stateCache` (not a stale snapshot). */
-let persistChain: Promise<void> = Promise.resolve()
-let persistDirty = false
-let persistFlush: Promise<void> | null = null
-
-function enqueuePersistEncrypted(): Promise<void> {
-  persistDirty = true
-  if (persistFlush) return persistFlush
-
-  const job = persistChain.then(async () => {
-    while (persistDirty) {
-      persistDirty = false
-      if (!canPersistState()) continue
-      if (!isBreznStorageConsentGranted()) continue
-      if (!identityStorageInitFinished) continue
-      const snapshot = stateCache
-      if (!snapshot) continue
-      await persistStateEncrypted(snapshot)
-    }
-  })
-
-  persistFlush = job.then(
-    () => {
-      persistFlush = null
-    },
-    (err) => {
-      persistFlush = null
-      // Avoid console I/O during Vitest environment teardown (fires async after tests end).
-      if (process.env.VITEST) return
-      console.warn('Failed to persist encrypted identity state:', err)
-    },
-  )
-  persistChain = persistFlush
-  return job
-}
-
-function saveState(patch: Partial<StoredStateV1>) {
-  const next = { ...loadState(), ...patch }
-  stateCache = next
-
-  if (!canPersistState()) return
-  if (!isBreznStorageConsentGranted()) return
-
-  // Mirror settings. The secret key stays in IndexedDB.
-  const forLocal: Partial<StoredStateV1> = { ...next }
-  delete forLocal.skHex
-  saveJsonSync(LS_KEY, forLocal as StoredStateV1)
-
-  // A keyless snapshot during init would replace the IndexedDB secret. Wait until the read finishes.
-  if (!identityStorageInitFinished) return
-
-  void enqueuePersistEncrypted().catch(() => {
-    /* error already handled on persistFlush */
-  })
-}
-
-/** Like saveState, but awaits durable encrypted persist (for vault lifecycle APIs). */
-async function saveStateDurable(patch: Partial<StoredStateV1>): Promise<void> {
-  if (!identityStorageInitFinished) await initializeStateCache()
-
-  const next = { ...loadState(), ...patch }
-  stateCache = next
-
-  if (!canPersistState()) return
-  if (!isBreznStorageConsentGranted()) return
-
-  const forLocal: Partial<StoredStateV1> = { ...next }
-  delete forLocal.skHex
-  saveJsonSync(LS_KEY, forLocal as StoredStateV1)
-
-  await enqueuePersistEncrypted()
 }
 
 function normalizeRelayUrlStrict(input: string): string {
@@ -1011,42 +459,36 @@ function mergeMissingBootstrapRelays(stored: string[]): string[] {
  * Creates a new Nostr client instance.
  *
  * The client is a singleton-like instance that manages:
- * - WebSocket connections to relays (via NDK)
+ * - WebSocket connections to relays (via the relay transport)
  * - Active subscriptions with automatic cleanup
  * - Persistent state (identity, settings) in localStorage/IndexedDB
  *
- * Multiple calls return the same client instance (shared state).
+ * Each call creates a new instance. The app hook keeps one instance for the session.
  *
  * @returns BreznNostrClient instance
  */
-export function createNostrClient(): BreznNostrClient {
-  const ndk = new NDK({
-    explicitRelayUrls: [...DEFAULT_RELAYS],
-    filterValidationMode: 'fix',
-    aiGuardrails: false,
-    /** Legal / UX: never second relay pool or outbox trackers—users choose relays explicitly (defaults above only until overridden). */
-    enableOutboxModel: false,
-    /** Same rationale: do not pull writers’ relay lists from the signer/NIP-65 automatically. */
-    autoConnectUserRelays: false,
-    ...NDK_SIGNATURE_VALIDATION,
-  })
-
+export function createNostrClient(
+  transport: RelayTransport = createSimplePoolRelayTransport(DEFAULT_RELAYS),
+): BreznNostrClient {
   type ActiveSub = {
     id: string
-    filter: Filter
+    filters: Filter | Filter[]
     opts: {
       onevent: (evt: Event) => void
       oneose?: () => void
       onclose?: (reasons: string[]) => void
       immediate?: boolean
     }
-    closer: NDKSubscription | null
+    closer: (() => void) | null
+    /** When set, restarts stay on this relay subset (NIP-50 search). */
+    pinnedRelayUrls?: string[]
+    stagger: boolean
   }
 
-  function closeSubSafely(sub: NDKSubscription | null, _reason: string): void {
-    if (!sub) return
+  function closeSubSafely(closer: (() => void) | null, _reason: string): void {
+    if (!closer) return
     try {
-      sub.stop()
+      closer()
     } catch {
       // Ignore (e.g. subscription already stopped)
     }
@@ -1094,25 +536,31 @@ export function createNostrClient(): BreznNostrClient {
   const RELAY_READY_POLL_MS = 50
   const RELAY_READY_DEFAULT_TIMEOUT_MS = 8000
 
-  function connectedRelayCount(): number {
-    try {
-      return ndk.pool.connectedRelays().length
-    } catch {
-      return 0
-    }
-  }
-
   async function whenRelaysReady(timeoutMs = RELAY_READY_DEFAULT_TIMEOUT_MS): Promise<boolean> {
-    if (!shouldConnectNdkRelays) return true
+    if (!transport.liveConnectionsEnabled) return true
     if (getRelays().length === 0) return false
     const deadline = Date.now() + Math.max(0, timeoutMs)
     while (Date.now() < deadline) {
-      if (connectedRelayCount() > 0) return true
+      if (transport.connectedRelayCount() > 0) return true
       await new Promise((resolve) => {
         globalThis.setTimeout(resolve, RELAY_READY_POLL_MS)
       })
     }
-    return connectedRelayCount() > 0
+    return transport.connectedRelayCount() > 0
+  }
+
+  function ensureBootstrapRelays(): void {
+    const s = loadState()
+    const stored = s.settings?.relays
+    if (!Array.isArray(stored) || stored.length === 0) return
+    const prev = normalizeRelays(stored)
+    const rev = s.settings?.bootstrapRelaysRev ?? 0
+    if (rev >= BOOTSTRAP_RELAYS_REV) return
+    const merged = mergeMissingBootstrapRelays(prev)
+    saveState({
+      settings: { ...s.settings, relays: merged, bootstrapRelaysRev: BOOTSTRAP_RELAYS_REV },
+    })
+    transport.pinRelayUrls(merged)
   }
 
   function getRelays(): string[] {
@@ -1120,24 +568,10 @@ export function createNostrClient(): BreznNostrClient {
     const stored = s.settings?.relays
     if (Array.isArray(stored)) {
       if (stored.length === 0) return []
-      const prev = normalizeRelays(stored)
-      const rev = s.settings?.bootstrapRelaysRev ?? 0
-      if (rev >= BOOTSTRAP_RELAYS_REV) return prev
-      const merged = mergeMissingBootstrapRelays(prev)
-      saveState({
-        settings: { ...s.settings, relays: merged, bootstrapRelaysRev: BOOTSTRAP_RELAYS_REV },
-      })
-      ndk.explicitRelayUrls = [...merged]
-      return merged
+      return normalizeRelays(stored)
     }
-    try {
-      const poolUrls = ndk.pool.urls()
-      if (poolUrls.length > 0) return [...poolUrls]
-    } catch {
-      /* ignore */
-    }
-    const ex = ndk.explicitRelayUrls
-    if (Array.isArray(ex) && ex.length > 0) return [...ex]
+    const poolUrls = transport.poolUrls()
+    if (poolUrls.length > 0) return poolUrls
     return [...DEFAULT_RELAYS]
   }
 
@@ -1147,8 +581,8 @@ export function createNostrClient(): BreznNostrClient {
     saveState({
       settings: { ...s.settings, relays: norm, bootstrapRelaysRev: BOOTSTRAP_RELAYS_REV },
     })
-    ndk.explicitRelayUrls = [...norm]
-    connectNdkRelays(ndk)
+    transport.pinRelayUrls(norm)
+    transport.connect()
     resubscribeAll('relays-changed')
   }
 
@@ -1157,9 +591,14 @@ export function createNostrClient(): BreznNostrClient {
     const settings = { ...s.settings }
     delete settings.relays
     saveState({ settings })
-    ndk.explicitRelayUrls = [...DEFAULT_RELAYS]
-    connectNdkRelays(ndk)
+    transport.pinRelayUrls([...DEFAULT_RELAYS])
+    transport.connect()
     resubscribeAll('relays-auto')
+  }
+
+  function relaysForSub(s: ActiveSub): string[] {
+    if (s.pinnedRelayUrls) return normalizeRelays(s.pinnedRelayUrls)
+    return getRelays()
   }
 
   function startOrRestartSub(s: ActiveSub, reason: string) {
@@ -1169,30 +608,28 @@ export function createNostrClient(): BreznNostrClient {
       s.closer = null
       closeSubSafely(oldCloser, `brezn:${reason}`)
     }
-    // Create new subscription
-    const relays = getRelays()
+    if (!activeSubs.has(s.id)) return
+    const relays = relaysForSub(s)
     if (relays.length === 0) {
       s.closer = null
       s.opts.onclose?.(['No relays configured'])
       return
     }
-    const sub = ndk.subscribe(s.filter, {
-      groupable: false,
+    const closer = transport.subscribe({
+      filters: s.filters,
       subId: s.id,
       relayUrls: relays,
-      onEvent: (e) => invokeSubscriptionOnevent(s.opts.onevent, e),
-      onEose: () => {
-        try {
-          s.opts.oneose?.()
-        } catch (err) {
-          console.warn('Error in oneose callback:', err)
-        }
-      },
-      onClose: () => {
-        s.opts.onclose?.([])
+      onEvent: s.opts.onevent,
+      onEose: s.opts.oneose,
+      onClose: (reasons) => {
+        s.opts.onclose?.(reasons)
       },
     })
-    s.closer = sub
+    if (!activeSubs.has(s.id)) {
+      closeSubSafely(closer, 'ui-unsubscribe')
+      return
+    }
+    s.closer = closer
   }
 
   function resubscribeAll(reason = 'manual') {
@@ -1203,7 +640,7 @@ export function createNostrClient(): BreznNostrClient {
 
   // best-effort: when network comes back, restart subs
   // Note: We DON'T resubscribe on visibilitychange because:
-  // 1. NDK pool handles reconnection automatically
+  // 1. The relay pool handles reconnection automatically
   // 2. Resubscribing all subscriptions at once causes "too many concurrent REQs"
   // 3. The subscriptions are still active, just paused
   if (typeof window !== 'undefined') {
@@ -1223,12 +660,12 @@ export function createNostrClient(): BreznNostrClient {
     const s = loadState()
     let skHex = s.skHex
 
-    if (identityVaultLocked || (skHex && isPasswordWrappedSk(skHex) && !passwordSession)) {
+    if (isIdentityVaultLocked() || (skHex && isPasswordWrappedSk(skHex) && !getPasswordSession())) {
       throw new IdentityLockedError()
     }
 
     if (skHex && isDeviceWrappedSk(skHex)) {
-      if (!identityStorageInitFinished) {
+      if (!isIdentityStorageReady()) {
         void initializeStateCache()
         throw new IdentityPendingError()
       }
@@ -1245,11 +682,11 @@ export function createNostrClient(): BreznNostrClient {
     }
 
     if (!skHex) {
-      if (identityVaultLocked || pendingPasswordWrappedSk) {
+      if (isIdentityVaultLocked() || getPendingPasswordWrappedSk()) {
         throw new IdentityLockedError()
       }
       // Never mint until IndexedDB init has finished — LS may be empty while IDB still holds skHex.
-      if (!identityStorageInitFinished) {
+      if (!isIdentityStorageReady()) {
         void initializeStateCache()
         throw new IdentityPendingError()
       }
@@ -1281,10 +718,11 @@ export function createNostrClient(): BreznNostrClient {
 
   function getPublicIdentity(): { pubkey: string; npub: string } {
     const s = loadState()
-    if (identityVaultLocked) {
+    if (isIdentityVaultLocked()) {
       if (s.pubkey && s.npub) return { pubkey: s.pubkey, npub: s.npub }
-      if (pendingPasswordWrappedSk && passwordSession) {
-        const pubkey = getPublicKey(hexToBytes(passwordSession.skHex))
+      const session = getPasswordSession()
+      if (getPendingPasswordWrappedSk() && session) {
+        const pubkey = getPublicKey(hexToBytes(session.skHex))
         return { pubkey, npub: nip19.npubEncode(pubkey) }
       }
       throw new IdentityLockedError()
@@ -1304,7 +742,7 @@ export function createNostrClient(): BreznNostrClient {
   }
 
   function isSecretKeyLocked(): boolean {
-    return identityVaultLocked
+    return isIdentityVaultLocked()
   }
 
   function getSkProtection(): SkProtection {
@@ -1313,23 +751,24 @@ export function createNostrClient(): BreznNostrClient {
 
   async function unlockSecretKey(password: string): Promise<void> {
     await unlockIdentityVault(password)
-    const { skHex } = ensureIdentity()
-    ndk.signer = new NDKPrivateKeySigner(skHex, ndk)
+    ensureIdentity()
     resubscribeAll('identity-unlocked')
   }
 
   async function enablePasswordProtection(password: string): Promise<void> {
-    const { skHex, pubkey, npub } = ensureIdentity()
-    const wrapped = await wrapSkWithPassword(skHex, password)
-    const session = await openPasswordSession(wrapped, password)
-    passwordSession = session
-    pendingPasswordWrappedSk = wrapped
-    identityVaultLocked = false
-    await saveStateDurable({
-      skHex,
-      pubkey,
-      npub,
-      skProtection: SK_PROTECTION_PASSWORD,
+    await runVaultExclusive(async () => {
+      const { skHex, pubkey, npub } = ensureIdentity()
+      const wrapped = await wrapSkWithPassword(skHex, password)
+      const session = await openPasswordSession(wrapped, password)
+      setPasswordSession(session)
+      setPendingPasswordWrappedSk(wrapped)
+      setIdentityVaultLocked(false)
+      await saveStateDurable({
+        skHex,
+        pubkey,
+        npub,
+        skProtection: SK_PROTECTION_PASSWORD,
+      })
     })
   }
 
@@ -1337,51 +776,55 @@ export function createNostrClient(): BreznNostrClient {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const wrapped = pendingPasswordWrappedSk
-    if (!wrapped || getStoredSkProtection() !== SK_PROTECTION_PASSWORD) {
-      throw new Error('Password protection is not enabled')
-    }
-    const skHex = (await openPasswordSession(wrapped, currentPassword)).skHex
-    const newWrapped = await wrapSkWithPassword(skHex, newPassword)
-    const session = await openPasswordSession(newWrapped, newPassword)
-    passwordSession = session
-    pendingPasswordWrappedSk = newWrapped
-    identityVaultLocked = false
-    const pubkey = getPublicKey(hexToBytes(skHex))
-    const npub = nip19.npubEncode(pubkey)
-    await saveStateDurable({
-      skHex,
-      pubkey,
-      npub,
-      skProtection: SK_PROTECTION_PASSWORD,
+    await runVaultExclusive(async () => {
+      const wrapped = getPendingPasswordWrappedSk()
+      if (!wrapped || getStoredSkProtection() !== SK_PROTECTION_PASSWORD) {
+        throw new Error('Password protection is not enabled')
+      }
+      const skHex = (await openPasswordSession(wrapped, currentPassword)).skHex
+      const newWrapped = await wrapSkWithPassword(skHex, newPassword)
+      const session = await openPasswordSession(newWrapped, newPassword)
+      setPasswordSession(session)
+      setPendingPasswordWrappedSk(newWrapped)
+      setIdentityVaultLocked(false)
+      const pubkey = getPublicKey(hexToBytes(skHex))
+      const npub = nip19.npubEncode(pubkey)
+      await saveStateDurable({
+        skHex,
+        pubkey,
+        npub,
+        skProtection: SK_PROTECTION_PASSWORD,
+      })
     })
   }
 
   async function disablePasswordProtection(password: string): Promise<void> {
-    const wrapped = pendingPasswordWrappedSk
-    if (!wrapped && getStoredSkProtection() !== SK_PROTECTION_PASSWORD) {
-      throw new Error('Password protection is not enabled')
-    }
-    const blob = wrapped ?? (isPasswordWrappedSk(loadState().skHex) ? loadState().skHex! : null)
-    if (!blob) throw new Error('Password protection is not enabled')
-    const skHex = (await openPasswordSession(blob, password)).skHex
-    passwordSession = null
-    pendingPasswordWrappedSk = null
-    identityVaultLocked = false
-    const pubkey = getPublicKey(hexToBytes(skHex))
-    const npub = nip19.npubEncode(pubkey)
-    await saveStateDurable({
-      skHex,
-      pubkey,
-      npub,
-      skProtection: SK_PROTECTION_DEVICE,
+    await runVaultExclusive(async () => {
+      const wrapped = getPendingPasswordWrappedSk()
+      if (!wrapped && getStoredSkProtection() !== SK_PROTECTION_PASSWORD) {
+        throw new Error('Password protection is not enabled')
+      }
+      const blob = wrapped ?? (isPasswordWrappedSk(loadState().skHex) ? loadState().skHex! : null)
+      if (!blob) throw new Error('Password protection is not enabled')
+      const skHex = (await openPasswordSession(blob, password)).skHex
+      setPasswordSession(null)
+      setPendingPasswordWrappedSk(null)
+      setIdentityVaultLocked(false)
+      const pubkey = getPublicKey(hexToBytes(skHex))
+      const npub = nip19.npubEncode(pubkey)
+      await saveStateDurable({
+        skHex,
+        pubkey,
+        npub,
+        skProtection: SK_PROTECTION_DEVICE,
+      })
     })
   }
 
   async function revealNsec(password?: string): Promise<string> {
     if (getStoredSkProtection() === SK_PROTECTION_PASSWORD) {
       if (!password) throw new Error('Password required to reveal nsec')
-      const wrapped = pendingPasswordWrappedSk
+      const wrapped = getPendingPasswordWrappedSk()
       if (!wrapped) throw new Error('Password-protected key missing')
       const skHex = (await openPasswordSession(wrapped, password)).skHex
       return nip19.nsecEncode(hexToBytes(skHex))
@@ -1396,22 +839,16 @@ export function createNostrClient(): BreznNostrClient {
     if (relays.length === 0) {
       throw new Error('No relays configured')
     }
-    ndk.signer = new NDKPrivateKeySigner(skHex, ndk)
-    const ev = new NDKEvent(ndk)
-    ev.kind = input.kind
-    ev.content = input.content
-    ev.tags = input.tags
-    ev.created_at = nowSec()
-    const relaySet = NDKRelaySet.fromRelayUrls(relays, ndk, true, ndk.pool)
-    try {
-      await ev.publish(relaySet, 60_000, 1)
-    } catch (e) {
-      if (e == null) {
-        throw new Error('Publish failed (no error detail from relay stack).', { cause: e })
-      }
-      throw e
-    }
-    return ev.id
+    return transport.publishUnsigned(
+      {
+        kind: input.kind,
+        content: input.content,
+        tags: input.tags,
+        created_at: nowSec(),
+      },
+      skHex,
+      relays,
+    )
   }
 
   function subscribe(
@@ -1424,11 +861,15 @@ export function createNostrClient(): BreznNostrClient {
     },
   ): () => void {
     const id = `sub_${++subSeq}`
-    const s: ActiveSub = { id, filter, opts, closer: null }
+    const s: ActiveSub = { id, filters: filter, opts, closer: null, stagger: !opts.immediate }
     activeSubs.set(id, s)
 
     // Stagger subscriptions to avoid "too many concurrent REQs"; feed (immediate) always starts at once
-    const delay = opts.immediate ? 0 : activeSubs.size === 1 ? 0 : (activeSubs.size - 1) * 200
+    let staggered = 0
+    for (const sub of activeSubs.values()) {
+      if (sub.stagger) staggered += 1
+    }
+    const delay = opts.immediate ? 0 : staggered <= 1 ? 0 : (staggered - 1) * 200
 
     if (delay === 0) {
       startOrRestartSub(s, 'subscribe')
@@ -1448,7 +889,7 @@ export function createNostrClient(): BreznNostrClient {
   }
 
   /**
-   * One subscription with multiple filters across the configured relay set (NDK sends a filter array per REQ).
+   * One subscription with multiple filters across the configured relay set (one REQ per relay).
    */
   function subscribeGrouped(
     filters: Filter[],
@@ -1460,682 +901,98 @@ export function createNostrClient(): BreznNostrClient {
     },
     traceLabel = 'grouped',
   ): () => void {
-    const relays = opts.relayUrls ? normalizeRelays(opts.relayUrls) : getRelays()
+    const pinned = opts.relayUrls ? normalizeRelays(opts.relayUrls) : undefined
+    const relays = pinned ?? getRelays()
     if (relays.length === 0 || filters.length === 0) {
       opts.onclose?.(['No relays configured'])
       return () => {}
     }
-    const sub = ndk.subscribe(filters, {
-      groupable: false,
-      subId: `brezn-${traceLabel}`,
-      relayUrls: relays,
-      onEvent: (e) => invokeSubscriptionOnevent(opts.onevent, e),
-      onEose: () => opts.oneose?.(),
-      onClose: () => opts.onclose?.([]),
-    })
+    const id = `brezn-${traceLabel}-${++subSeq}`
+    const s: ActiveSub = {
+      id,
+      filters,
+      opts,
+      closer: null,
+      pinnedRelayUrls: pinned,
+      stagger: false,
+    }
+    activeSubs.set(id, s)
+    startOrRestartSub(s, 'subscribe-grouped')
     return () => {
-      closeSubSafely(sub, 'ui-unsubscribe')
+      activeSubs.delete(id)
+      if (s.closer) {
+        closeSubSafely(s.closer, 'ui-unsubscribe')
+        s.closer = null
+      }
     }
   }
 
-  function getMutedTerms(): string[] {
-    return loadState().mutedTerms ?? []
-  }
-
-  function setMutedTerms(terms: string[]) {
-    const norm = normalizeMutedTerms(terms)
-    saveState({ mutedTerms: norm })
-  }
-
-  function getBlockedPubkeys(): string[] {
-    return loadState().blockedPubkeys ?? []
-  }
-
-  function normalizePubkeyList(pubkeys: string[], max: number): string[] {
-    const seen = new Set<string>()
-    const normalized: string[] = []
-    for (const p of pubkeys) {
-      const pk = p?.trim().toLowerCase() ?? ''
-      if (pk.length !== 64) continue
-      if (!/^[0-9a-f]{64}$/.test(pk)) continue
-      if (seen.has(pk)) continue
-      seen.add(pk)
-      normalized.push(pk)
-      if (normalized.length >= max) break
-    }
-    return normalized
-  }
-
-  async function setBlockedPubkeys(pubkeys: string[]): Promise<void> {
-    const normalized = normalizePubkeyList(pubkeys, 1000)
-
-    // Save locally (blocklist is private, not shared with relays)
-    // Blocklist is only shared with relays via NIP-56 report events when a report reason is provided
-    const blocked = new Set(normalized)
-    const followed = (loadState().followedPubkeys ?? []).filter(
-      (p) => !blocked.has(p.toLowerCase()),
-    )
-    saveState({ blockedPubkeys: normalized, followedPubkeys: followed })
-  }
-
-  function normalizeFollowedPubkeys(pubkeys: string[]): string[] {
-    const blocked = new Set((loadState().blockedPubkeys ?? []).map((p) => p.toLowerCase()))
-    const self = (() => {
+  const settings = createClientSettings({
+    load: loadState,
+    save: saveState,
+    selfPubkey: () => {
       try {
-        return ensureIdentity().pubkey.toLowerCase()
+        return ensureIdentity().pubkey
       } catch {
         return ''
       }
-    })()
-    return normalizePubkeyList(pubkeys, FOLLOWED_PUBKEYS_MAX).filter(
-      (pk) => pk !== self && !blocked.has(pk),
-    )
-  }
-
-  function getFollowedPubkeys(): string[] {
-    return loadState().followedPubkeys ?? []
-  }
-
-  function setFollowedPubkeys(pubkeys: string[]): void {
-    saveState({ followedPubkeys: normalizeFollowedPubkeys(pubkeys) })
-  }
-
-  function getGeohashLength(): number {
-    const s = loadState()
-
-    // Check if geohashLength is set
-    if (typeof s.settings?.geohashLength === 'number') {
-      const len = Math.round(s.settings.geohashLength)
-      if (len === 0) return 0
-      if (len >= 1 && len <= 5) return len
-    }
-
-    return 2
-  }
-
-  function setGeohashLength(length: number) {
-    const s = loadState()
-    if (length === 0) {
-      saveState({ settings: { ...s.settings, geohashLength: 0 } })
-    } else {
-      const clamped = Math.max(1, Math.min(5, Math.round(length))) as 1 | 2 | 3 | 4 | 5
-      saveState({ settings: { ...s.settings, geohashLength: clamped } })
-    }
-  }
-
-  function getMediaUploadEndpoint(): string | undefined {
-    const v = loadState().settings?.mediaUploadEndpoint
-    if (typeof v === 'string') {
-      const trimmed = v.trim()
-      // Explicit empty string means "disabled".
-      return trimmed ? trimmed : undefined
-    }
-    // Not configured yet → use a sane NIP-96 default.
-    return DEFAULT_NIP96_SERVER
-  }
-
-  function setMediaUploadEndpoint(endpoint: string | null) {
-    const s = loadState()
-    // `null` from the UI means: user explicitly disabled uploads.
-    const next = endpoint === null ? '' : endpoint.trim()
-    saveState({ settings: { ...s.settings, mediaUploadEndpoint: next } })
-  }
-
-  function getTheme(): 'light' | 'dark' {
-    const theme = loadState().settings?.theme
-    if (theme === 'light' || theme === 'dark') {
-      return theme
-    }
-    // Default: 'light' for new users
-    return 'light'
-  }
-
-  function setTheme(theme: 'light' | 'dark') {
-    const s = loadState()
-    saveState({ settings: { ...s.settings, theme } })
-  }
+    },
+  })
+  const {
+    getMutedTerms,
+    setMutedTerms,
+    getBlockedPubkeys,
+    setBlockedPubkeys,
+    getFollowedPubkeys,
+    setFollowedPubkeys,
+    getGeohashLength,
+    setGeohashLength,
+    getMediaUploadEndpoint,
+    setMediaUploadEndpoint,
+    getTheme,
+    setTheme,
+  } = settings
 
   async function publishSigned(event: Event, relayUrls?: readonly string[]): Promise<string> {
     const relays = [...(relayUrls ?? getRelays())]
     if (relays.length === 0) {
       throw new Error('No relays configured')
     }
-    const ev = new NDKEvent(ndk, event)
-    const relaySet = NDKRelaySet.fromRelayUrls(relays, ndk, true, ndk.pool)
-    try {
-      await ev.publish(relaySet, 60_000, 1)
-    } catch (e) {
-      if (e == null) {
-        throw new Error('Publish failed (no error detail from relay stack).', { cause: e })
-      }
-      throw e
-    }
-    return ev.id
+    return transport.publishSigned(event, relays)
   }
 
-  /** Best-effort: advertise preferred DM inbox relays (NIP-17 kind 10050). */
-  async function publishDmRelaysList(): Promise<void> {
-    const relays = getRelays()
-    if (relays.length === 0) return
-    try {
-      await publish({
-        kind: NOSTR_KINDS.dmRelays,
-        content: '',
-        tags: relays.map((url) => ['relay', url]),
-      })
-    } catch {
-      // Non-fatal: DMs still work via configured relays.
-    }
-  }
+  const profileClient = createProfileClient({
+    ensureIdentity,
+    subscribe,
+    publish,
+    nowSec,
+  })
+  const { getMyProfile, updateProfile, clearLastPublishedKind0 } = profileClient
 
-  /**
-   * Fetch recipient kind-10050 DM relays with a short timeout; fall back to our relays.
-   */
-  async function resolveDmPublishRelays(recipientPubkey: string): Promise<string[]> {
-    const fallback = getRelays()
-    const peer = recipientPubkey.trim().toLowerCase()
-    if (fallback.length === 0) return []
-
-    return await new Promise((resolve) => {
-      let settled = false
-      let best: Event | null = null
-      const finish = () => {
-        if (settled) return
-        settled = true
-        clearTimeout(tid)
-        unsub()
-        const urls: string[] = []
-        const seen = new Set<string>()
-        for (const t of best?.tags ?? []) {
-          if (t[0] !== 'relay' || typeof t[1] !== 'string') continue
-          let norm: string
-          try {
-            const u = new URL(parseRelayUrlOrThrow(t[1]))
-            u.username = ''
-            u.password = ''
-            u.hash = ''
-            u.search = ''
-            norm = u.toString().replace(/\/+$/, '')
-          } catch {
-            continue
-          }
-          const key = norm.toLowerCase()
-          if (seen.has(key)) continue
-          seen.add(key)
-          urls.push(norm)
-        }
-        resolve(urls.length > 0 ? urls : fallback)
-      }
-      const tid = setTimeout(finish, 2500)
-      const unsub = subscribe(
-        { kinds: [NOSTR_KINDS.dmRelays], authors: [peer], limit: 20 },
-        {
-          immediate: true,
-          onevent: (evt) => {
-            if (!best || evt.created_at >= best.created_at) best = evt
-          },
-          oneose: finish,
-          onclose: finish,
-        },
-      )
-    })
-  }
-
-  type ParsedDm = {
-    logicalEvent: Event
-    decryptedContent: string
-    isFromMe: boolean
-    otherPubkey: string
-    legacy: boolean
-  }
-
-  function parseDmEvent(event: Event): ParsedDm {
-    const { skHex, pubkey } = ensureIdentity()
-    const me = pubkey.toLowerCase()
-
-    if (event.kind === NOSTR_KINDS.giftWrap) {
-      const rumor = unwrapGiftWrap(event, hexToBytes(skHex))
-      if (rumor.kind !== NIP17_KINDS.chat && rumor.kind !== NIP17_KINDS.fileMessage) {
-        throw new Error(`unsupported NIP-17 rumor kind ${rumor.kind}`)
-      }
-      const otherPubkey = dmPeerFromRumor(rumor, me)
-      if (!otherPubkey) {
-        throw new Error('Could not determine DM peer from rumor')
-      }
-      return {
-        logicalEvent: rumorToLogicalEvent(rumor),
-        decryptedContent: rumor.content,
-        isFromMe: rumor.pubkey.toLowerCase() === me,
-        otherPubkey,
-        legacy: false,
-      }
-    }
-
-    if (event.kind === NOSTR_KINDS.encryptedDm) {
-      if (!verifyEvent(event)) {
-        throw new Error('DM event signature is invalid')
-      }
-      const senderPubkey = event.pubkey
-      const isFromMe = senderPubkey.toLowerCase() === me
-      let decryptedContent: string
-      if (isFromMe) {
-        const recipientPubkey = dmRecipientPubkeyLower(event)
-        if (!recipientPubkey) {
-          throw new Error('Recipient pubkey not found in tags')
-        }
-        decryptedContent = nip04.decrypt(hexToBytes(skHex), recipientPubkey, event.content)
-        return {
-          logicalEvent: event,
-          decryptedContent,
-          isFromMe: true,
-          otherPubkey: recipientPubkey,
-          legacy: true,
-        }
-      }
-      decryptedContent = nip04.decrypt(hexToBytes(skHex), senderPubkey.toLowerCase(), event.content)
-      return {
-        logicalEvent: event,
-        decryptedContent,
-        isFromMe: false,
-        otherPubkey: senderPubkey.toLowerCase(),
-        legacy: true,
-      }
-    }
-
-    throw new Error(`unsupported DM event kind ${event.kind}`)
-  }
-
-  // Direct Messages (NIP-17 send; NIP-17 + legacy NIP-04 receive)
-  async function sendDM(recipientPubkey: string, content: string): Promise<string> {
-    await whenIdentityReady
-    const { skHex } = ensureIdentity()
-    const peerHex = recipientPubkey.trim().toLowerCase()
-    if (!/^[0-9a-f]{64}$/.test(peerHex)) {
-      throw new Error('Invalid recipient pubkey')
-    }
-    const plaintext = content
-    if (!plaintext.trim()) {
-      throw new Error('Message is empty')
-    }
-
-    void publishDmRelaysList()
-
-    const { rumor, wraps } = wrapDirectMessage(hexToBytes(skHex), peerHex, plaintext)
-    const recipientRelays = await resolveDmPublishRelays(peerHex)
-    const ourRelays = getRelays()
-
-    const results = await Promise.allSettled(
-      wraps.map((wrap) => {
-        const p = dmRecipientPubkeyLower(wrap)
-        const urls = p === peerHex ? recipientRelays : ourRelays
-        return publishSigned(wrap, urls.length > 0 ? urls : ourRelays)
-      }),
-    )
-    if (!results.some((r) => r.status === 'fulfilled')) {
-      const firstErr = results.find((r) => r.status === 'rejected') as
-        PromiseRejectedResult | undefined
-      throw firstErr?.reason instanceof Error
-        ? firstErr.reason
-        : new Error('Failed to publish NIP-17 gift wraps')
-    }
-    return rumor.id
-  }
-
-  function decryptDM(event: Event): string {
-    try {
-      return parseDmEvent(event).decryptedContent
-    } catch (e) {
-      throw new Error(`Failed to decrypt DM: ${e instanceof Error ? e.message : 'Unknown error'}`, {
-        cause: e,
-      })
-    }
-  }
-
-  function interpretDM(event: Event): (DecryptedDM & { otherPubkey: string }) | null {
-    try {
-      const parsed = parseDmEvent(event)
-      return {
-        event: parsed.logicalEvent,
-        decryptedContent: parsed.decryptedContent,
-        isFromMe: parsed.isFromMe,
-        otherPubkey: parsed.otherPubkey,
-        legacy: parsed.legacy,
-      }
-    } catch {
-      return null
-    }
-  }
-
-  /**
-   * Per-relay DM history: filters on one relay only so a slow relay does not block the others.
-   */
-  function subscribeDmOnSingleRelay(
-    relayUrl: string,
-    filters: Filter[],
-    onevent: (evt: Event) => void,
-    label: string,
-    timeoutMs: number = GET_DM_HISTORY_TIMEOUT_MS,
-  ): Promise<void> {
-    return new Promise((resolve) => {
-      let resolved = false
-      let sub: NDKSubscription | null = null
-
-      const finishRelay = () => {
-        if (resolved) return
-        resolved = true
-        clearTimeout(tid)
-        if (sub) closeSubSafely(sub, 'ui-unsubscribe')
-        resolve()
-      }
-
-      const tid = setTimeout(finishRelay, timeoutMs)
-
-      if (filters.length === 0) {
-        finishRelay()
-        return
-      }
-
-      sub = ndk.subscribe(filters, {
-        groupable: false,
-        closeOnEose: true,
-        relayUrls: [relayUrl],
-        exclusiveRelay: true,
-        subId: label,
-        onEvent: (e) => invokeSubscriptionOnevent(onevent, e),
-        onEose: finishRelay,
-        onClose: finishRelay,
-      })
-    })
-  }
-
-  async function getConversations(options?: GetConversationsOptions): Promise<Conversation[]> {
-    await whenIdentityReady
-    const { pubkey } = ensureIdentity()
-    const me = pubkey.trim().toLowerCase()
-
-    const relays = getRelays()
-    if (relays.length === 0) {
-      return Promise.reject(new Error('No relays configured'))
-    }
-
-    const conversations = new Map<string, Conversation>()
-    const since = Math.floor(Date.now() / 1000) - 60 * 60 * 24 * 90 // last 90 days
-    const filters: Filter[] = [
-      { kinds: [NOSTR_KINDS.giftWrap], '#p': [me], since, limit: 200 },
-      { kinds: [NOSTR_KINDS.encryptedDm], '#p': [me], since, limit: 100 },
-      { kinds: [NOSTR_KINDS.encryptedDm], authors: [me], since, limit: 100 },
-    ]
-
-    function mergeConversation(
-      otherPubkey: string,
-      createdAt: number,
-      preview: string,
-      decryptedForModeration: string,
-      fromPeer: boolean,
-    ) {
-      const existing = conversations.get(otherPubkey)
-
-      let lastMessageAt = existing?.lastMessageAt ?? 0
-      let lastMessagePreview = existing?.lastMessagePreview ?? ''
-      let lastPeerPreview = existing?.lastPeerPreview ?? ''
-      let lastPeerTextForModeration = existing?.lastPeerTextForModeration ?? ''
-      let lastPeerMessageAt = existing?.lastPeerMessageAt ?? 0
-      let lastViewerMessageAt = existing?.lastViewerMessageAt ?? 0
-
-      if (createdAt >= lastMessageAt) {
-        lastMessageAt = createdAt
-        lastMessagePreview = preview
-      }
-
-      if (fromPeer) {
-        if (createdAt >= lastPeerMessageAt) {
-          lastPeerMessageAt = createdAt
-          lastPeerPreview = preview
-          lastPeerTextForModeration = decryptedForModeration
-            ? decryptedForModeration.slice(0, DM_PEER_MODERATION_TEXT_MAX)
-            : ''
-        }
-      } else if (createdAt >= lastViewerMessageAt) {
-        lastViewerMessageAt = createdAt
-      }
-
-      conversations.set(otherPubkey, {
-        pubkey: otherPubkey,
-        lastMessageAt,
-        lastMessagePreview,
-        lastPeerPreview,
-        lastPeerTextForModeration,
-        lastPeerMessageAt,
-        lastViewerMessageAt,
-      })
-    }
-
-    const snapshot = (): Conversation[] =>
-      Array.from(conversations.values()).sort((a, b) => b.lastMessageAt - a.lastMessageAt)
-
-    const onProgress = options?.onProgress
-
-    await Promise.all(
-      relays.map((relayUrl, idx) =>
-        subscribeDmOnSingleRelay(
-          relayUrl,
-          filters,
-          (evt) => {
-            try {
-              const parsed = parseDmEvent(evt)
-              const preview = parsed.decryptedContent.slice(0, 50)
-              mergeConversation(
-                parsed.otherPubkey,
-                parsed.logicalEvent.created_at,
-                preview,
-                parsed.isFromMe ? '' : parsed.decryptedContent,
-                !parsed.isFromMe,
-              )
-            } catch {
-              // ignore single-event errors
-            }
-          },
-          `brezn-conversations-${idx}`,
-          GET_DM_PARTIAL_PER_RELAY_TIMEOUT_MS,
-        ).then(() => {
-          onProgress?.(snapshot())
-        }),
-      ),
-    )
-
-    return snapshot()
-  }
-
-  async function getDMsWith(
-    otherPubkey: string,
-    options?: GetDMsWithOptions,
-  ): Promise<DecryptedDM[]> {
-    await whenIdentityReady
-    const { pubkey } = ensureIdentity()
-    const me = pubkey.trim().toLowerCase()
-    const peer = otherPubkey.trim().toLowerCase()
-
-    const since = Math.floor(Date.now() / 1000) - 60 * 60 * 24 * 90 // last 90 days
-    const filters: Filter[] = [
-      { kinds: [NOSTR_KINDS.giftWrap], '#p': [me], since, limit: 500 },
-      { kinds: [NOSTR_KINDS.encryptedDm], authors: [me], since, limit: 500 },
-      { kinds: [NOSTR_KINDS.encryptedDm], authors: [peer], '#p': [me], since, limit: 200 },
-    ]
-
-    const relays = getRelays()
-    if (relays.length === 0) {
-      return Promise.reject(new Error('No relays configured'))
-    }
-
-    const messages: DecryptedDM[] = []
-
-    const snapshot = (): DecryptedDM[] => {
-      const byId = new Map<string, DecryptedDM>()
-      for (const m of messages) {
-        if (!byId.has(m.event.id)) byId.set(m.event.id, m)
-      }
-      return [...byId.values()].sort((a, b) => a.event.created_at - b.event.created_at)
-    }
-
-    const onProgress = options?.onProgress
-
-    await Promise.all(
-      relays.map((relayUrl, idx) =>
-        subscribeDmOnSingleRelay(
-          relayUrl,
-          filters,
-          (evt) => {
-            try {
-              const parsed = parseDmEvent(evt)
-              if (parsed.otherPubkey !== peer) return
-              messages.push({
-                event: parsed.logicalEvent,
-                decryptedContent: parsed.decryptedContent,
-                isFromMe: parsed.isFromMe,
-                legacy: parsed.legacy,
-              })
-            } catch {
-              // Skip undecryptable events
-            }
-          },
-          `brezn-dm-history-${idx}`,
-          GET_DM_PARTIAL_PER_RELAY_TIMEOUT_MS,
-        ).then(() => {
-          onProgress?.(snapshot())
-        }),
-      ),
-    )
-
-    return snapshot()
-  }
-
-  // Profile metadata (kind 0)
-  async function getMyProfile(): Promise<{
-    name?: string
-    picture?: string
-    about?: string
-  } | null> {
-    const { pubkey } = ensureIdentity()
-
-    type Parsed = {
-      name?: string
-      picture?: string
-      about?: string
-    } | null
-
-    return new Promise((resolve, reject) => {
-      let settled = false
-      let best: Event | null = null
-      let unsubOnce: (() => void) | null = null
-
-      const parseBest = (): Parsed => {
-        if (!best) return null
-        try {
-          const data = JSON.parse(best.content ?? '{}')
-          return {
-            name: typeof data.name === 'string' ? data.name.trim() : undefined,
-            picture: typeof data.picture === 'string' ? data.picture.trim() : undefined,
-            about: typeof data.about === 'string' ? data.about.trim() : undefined,
-          }
-        } catch {
-          return null
-        }
-      }
-
-      const cleanup = () => {
-        clearTimeout(timeoutTimer)
-        unsubOnce?.()
-        unsubOnce = null
-      }
-
-      const finishOk = (value: Parsed) => {
-        if (settled) return
-        settled = true
-        cleanup()
-        resolve(value)
-      }
-
-      const finishErr = (err: Error) => {
-        if (settled) return
-        settled = true
-        cleanup()
-        reject(err)
-      }
-
-      const timeoutTimer = setTimeout(() => {
-        finishOk(parseBest())
-      }, GET_MY_PROFILE_FETCH_TIMEOUT_MS)
-
-      unsubOnce = subscribe(
-        { kinds: [0], authors: [pubkey], limit: 50 },
-        {
-          onevent: (evt) => {
-            if (evt.kind !== 0 || evt.pubkey !== pubkey) return
-            if (!best || evt.created_at > best.created_at) best = evt
-          },
-          oneose: () => {
-            finishOk(parseBest())
-          },
-          onclose: (reasons) => {
-            if (reasons.length > 0)
-              finishErr(new Error(`Subscription closed: ${reasons.join(', ')}`))
-            else finishOk(parseBest())
-          },
-        },
-      )
-    })
-  }
-
-  async function updateProfile(metadata: {
-    name?: string
-    picture?: string
-    about?: string
-  }): Promise<string> {
-    let prev: {
-      name?: string
-      picture?: string
-      about?: string
-    } | null = null
-    try {
-      prev = await getMyProfile()
-    } catch {
-      prev = null
-    }
-
-    const next: Record<string, unknown> = {}
-    const mergeField = (field: 'name' | 'picture' | 'about') => {
-      const incoming = metadata[field]
-      if (incoming !== undefined) {
-        const t = incoming.trim()
-        if (t) next[field] = t
-        return
-      }
-      const keep = prev?.[field]?.trim()
-      if (keep) next[field] = keep
-    }
-
-    mergeField('name')
-    mergeField('picture')
-    mergeField('about')
-
-    return await publish({
-      kind: 0,
-      content: JSON.stringify(next),
-      tags: [],
-    })
-  }
+  const dmClient = createDmClient({
+    ensureIdentity,
+    whenIdentityReady,
+    subscribe,
+    publish,
+    publishSigned,
+    getRelays,
+    transport,
+    parseRelayUrlOrThrow,
+  })
+  const { sendDM, decryptDM, interpretDM, getConversations, getDMsWith } = dmClient
 
   function applyIdentityFromSkHex(skHex: string): { pubkey: string; npub: string } {
     const pubkey = getPublicKey(hexToBytes(skHex))
     const npub = nip19.npubEncode(pubkey)
     // Keep password protection mode if enabled; re-wrap on next persist via session.
     const protection = getStoredSkProtection()
-    if (protection === SK_PROTECTION_PASSWORD && passwordSession) {
-      passwordSession = { ...passwordSession, skHex }
+    const session = getPasswordSession()
+    if (protection === SK_PROTECTION_PASSWORD && session) {
+      setPasswordSession({ ...session, skHex })
     } else {
-      passwordSession = null
-      pendingPasswordWrappedSk = null
-      identityVaultLocked = false
+      setPasswordSession(null)
+      setPendingPasswordWrappedSk(null)
+      setIdentityVaultLocked(false)
     }
     saveState({
       skHex,
@@ -2144,7 +1001,7 @@ export function createNostrClient(): BreznNostrClient {
       skProtection:
         protection === SK_PROTECTION_PASSWORD ? SK_PROTECTION_PASSWORD : SK_PROTECTION_DEVICE,
     })
-    ndk.signer = new NDKPrivateKeySigner(skHex, ndk)
+    clearLastPublishedKind0()
     resubscribeAll('identity-changed')
     return { pubkey, npub }
   }
@@ -2184,15 +1041,10 @@ export function createNostrClient(): BreznNostrClient {
     return applyIdentityFromSkHex(skHex)
   }
 
-  clearUnlockedSigner = () => {
-    ndk.signer = undefined
-  }
-
   // Ensure identity exists immediately unless vault-locked or decrypt still pending.
-  if (!identityVaultLocked) {
+  if (!isIdentityVaultLocked()) {
     try {
-      const initialIdentity = ensureIdentity()
-      ndk.signer = new NDKPrivateKeySigner(initialIdentity.skHex, ndk)
+      ensureIdentity()
     } catch (e) {
       if (
         !(e instanceof IdentityPendingError) &&
@@ -2201,11 +1053,12 @@ export function createNostrClient(): BreznNostrClient {
       ) {
         throw e
       }
-      // No signer until storage decrypt finishes, unlock, or nsec import.
+      // Signing waits until storage decrypt finishes, unlock, or nsec import.
     }
   }
-  ndk.explicitRelayUrls = [...getRelays()]
-  connectNdkRelays(ndk)
+  ensureBootstrapRelays()
+  transport.pinRelayUrls([...getRelays()])
+  transport.connect()
 
   return {
     getPublicIdentity,

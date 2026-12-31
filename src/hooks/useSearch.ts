@@ -24,9 +24,10 @@ import {
 import { getRelayNip11, relaysSupportingNip } from '../lib/nip11'
 import { contentLooksLikeUnspacedBlob, contentMatchesMutedTerms } from '../lib/moderation'
 import { isNip52CalendarKind, nip52SearchBlob } from '../lib/nip52'
+import { runOnEoseUnlessClosed } from '../lib/relayEose'
 
 /** EOSE with no events means the relay applied `search`. Any event means it ignored the field. */
-function probeRelayHonorsSearch(client: BreznNostrClient, url: string): Promise<boolean> {
+export function probeRelayHonorsSearch(client: BreznNostrClient, url: string): Promise<boolean> {
   return new Promise((resolve) => {
     let settled = false
     let unsub: (() => void) | null = null
@@ -44,7 +45,12 @@ function probeRelayHonorsSearch(client: BreznNostrClient, url: string): Promise<
         {
           relayUrls: [url],
           onevent: () => finish(false),
-          oneose: () => finish(true),
+          oneose: () => {
+            runOnEoseUnlessClosed(
+              () => settled,
+              () => finish(true),
+            )
+          },
           onclose: () => finish(false),
         },
         'search-probe',
@@ -63,6 +69,7 @@ export type SearchPerson = {
   picture?: string
   about?: string
   fromKind0: boolean
+  kind0CreatedAt?: number
 }
 
 export function useSearch(params: {
@@ -137,6 +144,23 @@ export function useSearch(params: {
     }, 0)
 
     const pk = parseSearchTargetPubkey(q)
+    const pendingEvents: Event[] = []
+    let flushId: number | null = null
+    const flushEvents = () => {
+      flushId = null
+      if (searchGenRef.current !== gen || pendingEvents.length === 0) return
+      const batch = pendingEvents.splice(0, pendingEvents.length)
+      setNetworkEvents((prev) => {
+        const seen = new Set(prev.map((e) => e.id))
+        const next = [...prev]
+        for (const evt of batch) {
+          if (seen.has(evt.id)) continue
+          seen.add(evt.id)
+          next.push(evt)
+        }
+        return next
+      })
+    }
     const applyEvent = (evt: Event) => {
       if (searchGenRef.current !== gen) return
       if (blockedSet.has(evt.pubkey.toLowerCase())) return
@@ -144,7 +168,8 @@ export function useSearch(params: {
       if (evt.kind === NOSTR_KINDS.note && contentLooksLikeUnspacedBlob(evt.content ?? '')) return
       if (!searchResultMatchesQuery(evt, q.toLowerCase(), pk)) return
       seenRef.current.add(evt.id)
-      setNetworkEvents((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev, evt]))
+      pendingEvents.push(evt)
+      if (flushId == null) flushId = window.requestAnimationFrame(flushEvents)
     }
 
     void (async () => {
@@ -201,6 +226,8 @@ export function useSearch(params: {
     return () => {
       searchGenRef.current += 1
       window.clearTimeout(start)
+      if (flushId != null) window.cancelAnimationFrame(flushId)
+      pendingEvents.length = 0
       clearSearchSubs()
     }
   }, [client, debouncedSearchQuery, isOffline, relaysKey, blockedSet, clearSearchSubs])
@@ -239,7 +266,11 @@ export function useSearch(params: {
       const pk = evt.pubkey.toLowerCase()
       const score = targetPubkey === pk ? 1000 : scoreSearchPerson(parsed, queryLower)
       const prev = map.get(pk)
-      if (prev && prev.score > score) continue
+      if (prev?.fromKind0) {
+        const prevAt = prev.kind0CreatedAt ?? 0
+        if (evt.created_at < prevAt) continue
+        if (evt.created_at === prevAt && prev.score > score) continue
+      }
       map.set(pk, {
         pubkey: pk,
         name: parsed.name,
@@ -247,6 +278,7 @@ export function useSearch(params: {
         picture: parsed.picture,
         about: parsed.about,
         fromKind0: true,
+        kind0CreatedAt: evt.created_at,
         score,
       })
     }

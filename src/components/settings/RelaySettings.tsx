@@ -289,7 +289,15 @@ export function RelaySettings({ client, mediaEndpoint = '' }: RelaySettingsProps
               setNewRelay('')
               setRelayTestTriggered(false)
             } catch (err) {
-              showToast(asErrorMessage(err), 'error')
+              const raw = asErrorMessage(err)
+              const message = /cannot be empty/i.test(raw)
+                ? t('relay.emptyUrl')
+                : /wss:\/\//i.test(raw)
+                  ? t('relay.needWss')
+                  : /Failed to add relay/i.test(raw)
+                    ? t('relay.invalidUrl')
+                    : raw
+              showToast(message, 'error')
             }
           }}
         >

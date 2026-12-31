@@ -4,15 +4,16 @@ import type { Event } from '../lib/nostrPrimitives'
 import type { Profile } from '../hooks/useProfiles'
 import type { BreznNostrClient } from '../lib/nostrClient'
 import type { ApproxDistanceInfo } from '../lib/geo'
-import { buttonBase, reactionButtonClasses } from '../lib/buttonStyles'
-import { feedListPostCardClass, feedListPostDeletedClass } from '../lib/uiClasses'
+import { buttonBase } from '../lib/buttonStyles'
+import { feedListPostCardClass } from '../lib/uiClasses'
 import { formatEventCardTimestamp } from '../lib/nostrUtils'
+import { nicknameFromEvent } from '../lib/profileMeta'
 import { PostContent } from './PostContent'
 import { Nip52EventContent } from './Nip52EventContent'
 import { isNip52CalendarKind } from '../lib/nip52'
 import { PostIdentity } from './PostIdentity'
-import { HeartIcon } from './HeartIcon'
 import { DistanceLabel } from './DistanceLabel'
+import { ReactionButton } from './ReactionButton'
 
 const OPEN_MOVE_MAX_PX = 10
 
@@ -20,7 +21,6 @@ export type FeedEventArticleProps =
   | {
       variant: 'feed'
       evt: Event
-      isDeleted: boolean
       contentPreview: string
       profilesByPubkey: Map<string, Profile>
       distance?: ApproxDistanceInfo | null
@@ -31,7 +31,6 @@ export type FeedEventArticleProps =
   | {
       variant: 'profile'
       evt: Event
-      isDeleted: boolean
       contentPreview: string
       distance?: ApproxDistanceInfo | null
       client: BreznNostrClient
@@ -41,10 +40,6 @@ export type FeedEventArticleProps =
       onOpenThread: (evt: Event) => void
       onOpenProfile?: (pubkey: string) => void
     }
-
-function displayNameFromTags(evt: Event): string | undefined {
-  return evt.tags.find((t) => t[0] === 'n')?.[1]
-}
 
 function EventCardBody(props: {
   evt: Event
@@ -75,7 +70,7 @@ function EventCardBody(props: {
 
 export function FeedEventArticle(props: FeedEventArticleProps) {
   const { t } = useTranslation()
-  const { evt, isDeleted, contentPreview, distance, onOpenThread, client } = props
+  const { evt, contentPreview, distance, onOpenThread, client } = props
   const ts = formatEventCardTimestamp(evt.created_at)
   const dist = distance ? <DistanceLabel info={distance} /> : null
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
@@ -104,41 +99,6 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
     }
   }
 
-  if (isDeleted) {
-    return (
-      <article className={feedListPostDeletedClass} aria-label={t('feedArticle.deletedAria')}>
-        <div className="text-[11px] font-medium text-brezn-muted">{t('feedArticle.deleted')}</div>
-        {props.variant === 'feed' ? (
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <PostIdentity
-                pubkey={evt.pubkey}
-                profile={props.profilesByPubkey.get(evt.pubkey)}
-                displayNameOverride={displayNameFromTags(evt)}
-              />
-            </div>
-            <div className="shrink-0 text-[11px] text-brezn-text">
-              {ts}
-              {dist}
-            </div>
-          </div>
-        ) : (
-          <div className="mt-1 text-[11px] text-brezn-text">
-            {ts}
-            {dist}
-          </div>
-        )}
-        <EventCardBody
-          evt={evt}
-          contentPreview={contentPreview}
-          client={client}
-          onOpenThread={onOpenThread}
-          onOpenProfile={props.onOpenProfile}
-        />
-      </article>
-    )
-  }
-
   if (props.variant === 'feed') {
     return (
       <article
@@ -156,7 +116,11 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
             <PostIdentity
               pubkey={evt.pubkey}
               profile={props.profilesByPubkey.get(evt.pubkey)}
-              displayNameOverride={displayNameFromTags(evt)}
+              displayNameOverride={nicknameFromEvent(evt)}
+              onClick={props.onOpenProfile ? () => props.onOpenProfile?.(evt.pubkey) : undefined}
+              onAvatarClick={
+                props.onOpenProfile ? () => props.onOpenProfile?.(evt.pubkey) : undefined
+              }
             />
           </div>
           <div className="shrink-0 text-[11px] text-brezn-text">
@@ -191,26 +155,12 @@ export function FeedEventArticle(props: FeedEventArticleProps) {
           {ts}
           {dist}
         </span>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onReact(evt)
-          }}
-          disabled={!canReact || Boolean(reactionsByNoteId[evt.id]?.viewerReacted)}
-          className={reactionButtonClasses(
-            Boolean(reactionsByNoteId[evt.id]?.viewerReacted),
-            canReact,
-          )}
-          aria-label={
-            reactionsByNoteId[evt.id]?.total
-              ? t('feedArticle.sendReactionCount', { count: reactionsByNoteId[evt.id]?.total ?? 0 })
-              : t('feedArticle.sendReaction')
-          }
-        >
-          <HeartIcon liked={Boolean(reactionsByNoteId[evt.id]?.viewerReacted)} />
-          <span className="font-mono">{reactionsByNoteId[evt.id]?.total ?? 0}</span>
-        </button>
+        <ReactionButton
+          total={reactionsByNoteId[evt.id]?.total ?? 0}
+          viewerReacted={Boolean(reactionsByNoteId[evt.id]?.viewerReacted)}
+          canReact={canReact}
+          onReact={() => onReact(evt)}
+        />
       </div>
       <EventCardBody
         evt={evt}

@@ -78,6 +78,7 @@
     "import": "Tuo",
     "cancel": "Peruuta",
     "importFailed": "nsec-avaimen tuonti epäonnistui",
+    "invalidNsec": "Tämä ei ole kelvollinen nsec.",
     "importReplaceConfirm": "Tuonti korvaa identiteetin tällä laitteella. Jatka vain, jos olet tallentanut nykyisen nsec-avaimen.",
     "passwordTitle": "Salasanasuojaus",
     "passwordHint": "Valinnainen. Salasanalla nsec:si on IndexedDB:ssä AES-GCM-salatekstinä (PBKDF2-HMAC-SHA256, 600 000 kierrosta). Salasana ja avaamisen jälkeinen avain ovat muistissa. Brezn lukittuu, kun välilehti pysyy taustalla 15 minuuttia. Ilman salasanaa nsec on IndexedDB:ssä AES-GCM-salatekstinä, ja ei-purettava käärintäavain on samassa IndexedDB:ssä. Tämän sivuston skripti voi purkaa sen salauksen.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "ei tavoitettavissa • {{error}}",
     "statusAria": "Relayn tila: {{state}}",
     "duplicate": "Tämä relay on jo listalla.",
+    "invalidUrl": "Anna kelvollinen relay-URL.",
+    "needWss": "Käytä salattua relay-URL-osoitetta, joka alkaa wss://.",
+    "emptyUrl": "Anna relay-URL.",
     "removeAskTitle": "Poista relay {{url}}",
     "removeAskBody": "Haluatko luoda myös uuden identiteetin?",
     "removeAskLoss": "Tämä korvaa nsec-avaimen tällä laitteella. Menetät pääsyn yksityisviesteihisi etkä voi enää julkaista tai hallita julkaisuja tällä identiteetillä. Relayillä jo olevat julkaisut jäävät sinne vanhan identiteetin alle.",
@@ -170,7 +174,13 @@
     "offline": "Offline - tarkista internetyhteys.",
     "timeout": "Aikakatkaisu - relayt eivät vastaa. Tarkista relay-asetukset.",
     "loadError": "Virhe keskustelujen latauksessa",
-    "empty": "Ei keskusteluja vielä"
+    "empty": "Ei keskusteluja vielä",
+    "startLabel": "Uusi viesti",
+    "startPlaceholder": "npub1…",
+    "start": "Avaa",
+    "invalidTarget": "Anna kelvollinen npub tai hex-pubkey.",
+    "cannotMessageSelf": "Et voi lähettää viestiä itsellesi.",
+    "blockedTarget": "Tämä käyttäjä on estetty."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "Lähetys epäonnistui.",
     "publishFailed": "Julkaisu epäonnistui.",
     "invalidGeohash": "Virheellinen geohash.",
+    "locationMissing": "Valitse sijainti kartalta ennen julkaisua.",
     "editGeohashAria": "Muokkaa geohashia"
   },
   "feedArticle": {
-    "deleted": "Poistettu - leviää relayille",
-    "deletedAria": "Poistettu julkaisu",
     "openPost": "Avaa julkaisu",
     "sendReaction": "Lähetä reaktio",
     "sendReactionCount": "Lähetä reaktio ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "Esto epäonnistui.",
     "offlineBlock": "Offline - käyttäjää ei voi estää.",
     "deleteFailed": "Poistotapahtuma epäonnistui.",
-    "publishFailedFallback": "Julkaisu epäonnistui."
+    "publishFailedFallback": "Julkaisu epäonnistui.",
+    "srTitle": "Julkaisu",
+    "copyLink": "Kopioi linkki",
+    "linkCopied": "Linkki kopioitu.",
+    "linkCopyFailed": "Linkkiä ei voitu kopioida.",
+    "cancel": "Peruuta"
   },
   "search": {
     "people": "Ihmiset",

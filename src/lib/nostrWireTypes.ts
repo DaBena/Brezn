@@ -1,6 +1,6 @@
 /**
- * NIP-01 wire shapes used across Brezn (aligned with what `NDKEvent.rawEvent()` returns).
- * Kept local so the app does not depend on `nostr-tools` for types.
+ * NIP-01 wire shapes used across Brezn.
+ * Kept local so UI and domain code do not import relay-library types.
  */
 export type Event = {
   kind: number

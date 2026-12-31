@@ -36,7 +36,7 @@ function refuseForeignFrame(): boolean {
   }
 }
 
-function RootInner() {
+export function Root() {
   const { t } = useTranslation()
   useBreznDocumentLang()
   const [framed] = useState(() => refuseForeignFrame())
@@ -104,8 +104,4 @@ function RootInner() {
       </ToastProvider>
     </ErrorBoundary>
   )
-}
-
-export function Root() {
-  return <RootInner />
 }

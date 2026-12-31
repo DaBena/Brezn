@@ -21,7 +21,6 @@ export function SettingsSheet(props: {
   geohashLength: number
   geoCell: string | null
   onGeohashLengthChange: (length: number) => void
-  onRelaysChanged?: () => void
   onFollowsChanged?: () => void
 }) {
   const {
@@ -32,7 +31,6 @@ export function SettingsSheet(props: {
     geohashLength,
     geoCell,
     onGeohashLengthChange,
-    onRelaysChanged,
     onFollowsChanged,
   } = props
 
@@ -49,7 +47,6 @@ export function SettingsSheet(props: {
   } | null>(null)
   const initialProfileRef = useRef<{ name: string; picture: string; about: string } | null>(null)
   const initialMediaEndpointRef = useRef<string>('')
-  const initialRelaysRef = useRef<string[]>([])
 
   const [resetKey, setResetKey] = useState(0)
 
@@ -76,7 +73,6 @@ export function SettingsSheet(props: {
         initialMediaEndpointRef.current = ep
         setMediaEndpoint(ep)
       }
-      initialRelaysRef.current = [...client.getRelays()]
       setCurrentProfile(null)
       setResetKey((prev) => prev + 1)
     })
@@ -119,14 +115,6 @@ export function SettingsSheet(props: {
             showToast(e instanceof Error ? e.message : t('app.publishFailed'), 'error')
           })
       }
-    }
-
-    const currentRelays = client.getRelays()
-    const initialRelays = initialRelaysRef.current
-    const relaysChanged =
-      JSON.stringify([...currentRelays].sort()) !== JSON.stringify([...initialRelays].sort())
-    if (relaysChanged && onRelaysChanged) {
-      onRelaysChanged()
     }
 
     onClose()

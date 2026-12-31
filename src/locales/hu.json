@@ -78,6 +78,7 @@
     "import": "Importálás",
     "cancel": "Mégse",
     "importFailed": "Az nsec importálása nem sikerült",
+    "invalidNsec": "Ez nem érvényes nsec.",
     "importReplaceConfirm": "Az import lecseréli az identitást ezen az eszközön. Csak akkor folytasd, ha elmentetted a jelenlegi nsec-et.",
     "passwordTitle": "Jelszavas védelem",
     "passwordHint": "Nem kötelező. Jelszóval az nsec-ed az IndexedDB-ben van AES-GCM-rejtjelszövegként (PBKDF2-HMAC-SHA256, 600 000 kör). A jelszó, feloldás után pedig a kulcs is, a memóriában van. A Brezn zárol, ha a lap 15 percig a háttérben marad. Jelszó nélkül az nsec az IndexedDB-ben van AES-GCM-rejtjelszövegként, kinyerhetetlen burkolókulccsal ugyanabban az IndexedDB-ben. Ezen az oldalon a szkript vissza tudja fejteni azt.",
@@ -125,6 +126,9 @@
     "unreachableWithErr": "nem elérhető • {{error}}",
     "statusAria": "Relay állapota: {{state}}",
     "duplicate": "Ez a relay már a listán van.",
+    "invalidUrl": "Adj meg egy érvényes relay URL-t.",
+    "needWss": "Használj wss:// kezdetű titkosított relay URL-t.",
+    "emptyUrl": "Adj meg egy relay URL-t.",
     "removeAskTitle": "Relay eltávolítása: {{url}}",
     "removeAskBody": "Szeretnél új személyazonosságot is létrehozni?",
     "removeAskLoss": "Ez lecseréli az nsecet ezen az eszközön. Elveszíted a hozzáférést a közvetlen üzeneteidhez, és ezzel a személyazonossággal már nem tehetsz közzé vagy kezelhetsz bejegyzéseket. A relayeken már lévő bejegyzések a régi személyazonosság alatt maradnak.",
@@ -170,7 +174,13 @@
     "offline": "Offline - ellenőrizd az internetkapcsolatot.",
     "timeout": "Időtúllépés - a relayek nem válaszolnak. Ellenőrizd a relay-beállításokat.",
     "loadError": "Hiba a beszélgetések betöltésekor",
-    "empty": "Még nincs beszélgetés"
+    "empty": "Még nincs beszélgetés",
+    "startLabel": "Új üzenet",
+    "startPlaceholder": "npub1…",
+    "start": "Megnyitás",
+    "invalidTarget": "Adj meg egy érvényes npubot vagy hex pubkeyt.",
+    "cannotMessageSelf": "Magadnak nem küldhetsz üzenetet.",
+    "blockedTarget": "Ez a felhasználó tiltva van."
   },
   "dm": {
     "titlePrefix": "DM:",
@@ -212,11 +222,10 @@
     "uploadFailed": "A feltöltés nem sikerült.",
     "publishFailed": "A közzététel nem sikerült.",
     "invalidGeohash": "Érvénytelen geohash.",
+    "locationMissing": "Közzététel előtt válassz helyet a térképen.",
     "editGeohashAria": "Geohash szerkesztése"
   },
   "feedArticle": {
-    "deleted": "Törölve - terjed a relayek felé",
-    "deletedAria": "Törölt bejegyzés",
     "openPost": "Bejegyzés megnyitása",
     "sendReaction": "Reakció küldése",
     "sendReactionCount": "Reakció küldése ({{count}})",
@@ -275,7 +284,12 @@
     "blockingFailed": "A tiltás nem sikerült.",
     "offlineBlock": "Offline - a felhasználó nem tiltható.",
     "deleteFailed": "A törlési esemény nem sikerült.",
-    "publishFailedFallback": "A közzététel nem sikerült."
+    "publishFailedFallback": "A közzététel nem sikerült.",
+    "srTitle": "Bejegyzés",
+    "copyLink": "Hivatkozás másolása",
+    "linkCopied": "Hivatkozás másolva.",
+    "linkCopyFailed": "A hivatkozást nem sikerült másolni.",
+    "cancel": "Mégse"
   },
   "search": {
     "people": "Emberek",

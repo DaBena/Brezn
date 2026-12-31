@@ -1,15 +1,11 @@
 /**
- * Nostr primitives for Brezn: NDK for `nip19`, local wire types, Noble for keys + NIP-04/44.
- *
- * Brezn code does not import `nostr-tools` directly. `nostr-tools` remains a **runtime**
- * dependency only because `@nostr-dev-kit/ndk` resolves it from the app `node_modules`
- * (NDK’s bundle imports that package).
+ * Nostr primitives for Brezn: `nip19` from nostr-tools, local wire types, Noble for keys + NIP-04/44.
  */
 import { cbc } from '@noble/ciphers/aes.js'
 import { schnorr, secp256k1 } from '@noble/curves/secp256k1'
 import { bytesToHex, randomBytes } from '@noble/hashes/utils'
 import { base64 } from '@scure/base'
-import { nip19 } from '@nostr-dev-kit/ndk'
+import { nip19 } from 'nostr-tools'
 import { nip44 } from './nip44'
 
 export type { Event, Filter } from './nostrWireTypes'
