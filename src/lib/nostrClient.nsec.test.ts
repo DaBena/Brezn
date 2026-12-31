@@ -3,21 +3,13 @@ import { bytesToHex } from '@noble/hashes/utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BREZN_APP_STATE_LS_KEY } from './constants'
 import { generateSecretKey, getPublicKey, nip19 } from './nostrPrimitives'
-
-async function deleteBreznStorage(): Promise<void> {
-  if (typeof indexedDB === 'undefined') return
-  await new Promise<void>((resolve) => {
-    const deleteReq = indexedDB.deleteDatabase('brezn-storage')
-    deleteReq.onsuccess = () => resolve()
-    deleteReq.onerror = () => resolve()
-  })
-}
+import { resetFakeIndexedDb } from './resetFakeIndexedDb'
 
 describe('nsec handling', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.resetModules()
     localStorage.clear()
-    await deleteBreznStorage()
+    resetFakeIndexedDb()
   })
 
   it.skipIf(typeof indexedDB === 'undefined')(
